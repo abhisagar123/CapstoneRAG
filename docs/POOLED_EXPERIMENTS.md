@@ -1681,6 +1681,91 @@ is already local (42 GB) → that test can run at **$0 locally** first, with Gro
 
 ---
 
+## Pooled Exp A1 — the DECISIVE generator test: a 20× larger generator (`llama-3.3-70b` on Groq) on BOTH per-domain winners, N=50, scored by TWO judges. Verdict: NULL — the 70B buys NO statistically significant TRACe gain over the local 8B on either domain. The system is retrieval-bound, not generation-bound. Bonus finding: the judge choice moves scores far more than the generator does.
+
+This is the test every prior "capacity wall" close (Exp E, G, H) teed up: *if* the binding constraint is the 8B generator's capacity, a genuinely bigger generator should move grounded coverage. We ran the biggest generator available to us — `llama-3.3-70b-versatile` on Groq (the mentor's generator-on-Groq decision superseded the local `llama3.1:70b` plan; running on Groq also let us fold in the paid 120B judge cross-check in the same experiment) — on both winners, at N=50, seed=42 (the SAME examples the 3B/8B rows used → a like-for-like generator swap).
+
+**Method — generate ONCE, score TWICE (so the cross-check is valid).** A1 grades one set of 70B answers with TWO judges: the locked local `llama3.1:8b` (primary) and Groq `openai/gpt-oss-120b` (cross-check, validated in Exp A0). We could NOT run the matrix twice — Groq is not bit-deterministic even at temp 0, so the two judges would grade *different* text and any disagreement would be generator variance, not judge disagreement. So generation was split from judging: `scripts/generate_answers.py` wrote every answer + its exact retrieved context to a persistent store (`results/answers/a1_70b.jsonl`), and `scripts/score_answers.py` scored that store once per judge. Because both judges read the SAME store through a deterministic regex segmenter, they grade BYTE-IDENTICAL keyed sentences — the only variable between the two CSVs is the judge. (Telemetry could NOT be reused: it truncates answers to 500 chars and stores context only as counts.) Total spend ~$0.30 (ledger $2.50 → ~$2.80, cap $4.50); the 8B judge is free/local.
+
+### The generator comparison — scored by the LOCKED 8B judge (the ONLY like-for-like axis: all 34 prior rows are 8B-judged)
+
+CustomerSupport / `pgc_complete` (rel / util / compl / adh):
+
+| generator | relevance | utilization | completeness | adherence |
+|---|---|---|---|---|
+| 3B (presumed `llama3.2:3b`) | 0.373 | 0.213 | 0.351 | 0.440 |
+| **8B (`llama3.1:8b`, the winner)** | 0.351 | 0.248 | **0.473** | **0.600** |
+| 70B (`llama-3.3-70b`, Groq) | 0.363 | 0.279 | 0.352 | 0.500 |
+
+GenKnowledge / `complete_top3` (rel / util / compl / adh):
+
+| generator | relevance | utilization | completeness | adherence |
+|---|---|---|---|---|
+| **3B (presumed)** | 0.402 | 0.313 | **0.655** | 0.540 |
+| 8B | 0.410 | 0.246 | 0.445 | 0.551 |
+| 70B (Groq) | 0.436 | 0.311 | 0.566 | 0.520 |
+
+### Findings + reasoning
+
+**F1 — NULL on adherence, and provably so: every 3B/8B/70B adherence difference is inside the N=50 noise band.** Adherence is BINARY per answer, so each "adherence mean" is just the fraction grounded (CustS 70B = literally 25/50). A two-proportion z-test on those fractions: 8B-vs-70B CustS Δ=+0.100, 95% CI [−0.094, +0.294]; 3B-vs-70B CustS Δ=+0.060, CI [−0.135, +0.255]; 8B-vs-70B GenK Δ=+0.031, CI [−0.165, +0.227]; 3B-vs-70B GenK Δ=+0.020, CI [−0.176, +0.216]. **All four CIs straddle zero** (they are ±0.19 wide at N=50). We cannot distinguish 3B, 8B, and 70B on adherence from here — a real 0.10 adherence difference would need ~N=350 to resolve.
+
+**F2 — completeness is MIXED, not a 70B win: the only two cells that clear the ~0.116 completeness threshold point in OPPOSITE directions.** 8B beats 70B on CustS (0.473 vs 0.352, +0.121, barely significant), but 70B beats 8B on GenK (0.566 vs 0.445, +0.121, barely significant). And the 70B never beats the *best-per-domain* baseline: it trails the 8B on CustS completeness and trails the *3B* on GenK completeness (0.566 vs 0.655). No consistent generator-size effect survives.
+
+**F3 — the honest conclusion: the 70B buys no measurable TRACe gain for real money → the system is RETRIEVAL-BOUND.** This converges with Exp 9 (mxbai embedder = NULL) and Exp E (gemma2:9b = regressed): the levers that touch *generation* (bigger generator, stronger embedder) don't move TRACe, because the binding constraint is *what retrieval surfaces*, not the model that writes over it. (Note: the earlier "capacity wall" language from Exp E/G/H was the right *diagnosis to test* but the wrong *conclusion* — the wall is not generator capacity; a 20× generator cleared nothing.)
+
+**F4 — the 70B REFUSES ~22% of the time (24% CustS = 12/50, 20% GenK = 10/50), and that abstention — not bad prose — is what caps its aggregate.** Splitting the 70B's own per-example scores (8B judge) by refusal vs substantive:
+
+| domain | group | n | completeness | adherence |
+|---|---|---|---|---|
+| CustS | refusal | 12 | 0.083 | 0.167 |
+| CustS | substantive | 38 | 0.437 | **0.605** |
+| GenK | refusal | 10 | 0.208 | 0.200 |
+| GenK | substantive | 40 | 0.656 | **0.600** |
+
+On the answers it *attempts*, the 70B scores like the 8B (adh ≈0.60). The aggregate is dragged down purely by abstaining — it declines to guess where retrieval missed, whereas the smaller models fill the gap (and are sometimes rewarded for a guess the 70B refused to make). A refusal-diagnostic probe (gold-answer recall in the retrieved context, $0, no model) found ~18 of 22 refusals were GENUINE retrieval misses (the answer was not in the retrieved chunks) — so most refusals were *correct grounded behaviour*, and the fix is retrieval, not the generator or prompt.
+
+### The judge cross-check — the bonus finding (and a caution for reading any absolute score)
+
+**F5 — the 120B-judged A1 rows are the HIGHEST TRACe scores in the entire pooled study (CustS 0.739 compl / 0.735 adh; GenK 0.741 / 0.760) — but that is a JUDGE effect, not a generator effect.** The controlled proof: the SAME 70B answers scored by both judges (only the judge differs):
+
+| domain | metric | 8B judge | 120B judge | Δ (judge only) |
+|---|---|---|---|---|
+| CustS | completeness | 0.352 | 0.739 | **+0.387** |
+| CustS | adherence | 0.500 | 0.735 | **+0.235** |
+| GenK | completeness | 0.566 | 0.741 | **+0.175** |
+| GenK | adherence | 0.520 | 0.760 | **+0.240** |
+
+Same generator, same sentences — completeness jumps +0.18 to +0.39 *purely by switching the judge*. Those "record" scores are the only two rows in our whole history a 120B ever touched; every other row is 8B-judged, so they top an otherwise all-8B chart by using a more lenient ruler. Judged by our locked 8B (apples-to-apples), the 70B is mid-pack. **Reporting these as a generator win would be a measurement error.**
+
+**F6 — the mechanism of the judge gap is abstention-handling, and it is a near-perfect flip.** Adherence is binary; on the 22 refusals the two judges disagree almost completely: the **8B marks only 4/22 refusals as grounded**, the **120B marks 18/22 as grounded**. The 120B treats "I cannot answer" as maximally grounded (it makes zero unsupported claims — defensible); the 8B treats it as non-adherent. That single policy difference, ×22 refusals, drives most of the aggregate adherence gap. It is a concrete, evidenced methodology point: **TRACe adherence is sensitive to how the judge scores abstentions**, and two A0-validated judges rank the same answers differently for that one explainable reason.
+
+### Caveats (not buried)
+
+- **120B scored 49/50 on CustS** — it dropped ex48 (a 1196-char Android Auto answer, *not* a refusal): a transient parse/timeout on one long answer, not systematic. The 120B CustS means are over 49.
+- **The 3B/8B baselines are presumed-3B / presumed-8B from filenames**, not proven per-answer (the CSV records only generator *type*, never the model — the same collision property A1 worked around). `run_matrix.py`'s default `--gen-model` is `llama3.2:3b` and the `_llama8b` files were the explicit `llama3.1:8b` override, and no `_3b` sibling exists — a sound inference, but only the 70B run persisted a verifiable store.
+- **N=50 is underpowered for a binary metric** — "no significant difference" partly means "cannot resolve one at this N." The conclusion is "no gain worth paying for," not "provably identical."
+
+**Bottom line — the generator lever is EXHAUSTED and the system is retrieval-bound. Winner UNCHANGED (`pgc_complete @ llama3.1:8b` for CustS; `complete_top3` for GenK).** A 20× larger generator produced no significant TRACe gain on either domain — the decisive negative that closes the generation axis (generator + embedder both NULL). The genuinely interesting result is methodological: **the judge moved scores far more than the generator did**, and the two validated judges disagree systematically on abstentions. The refusal analysis (F4) reframes the next question as a *retrieval* one — most refusals are genuine retrieval misses — which is why the follow-on is a $0 hybrid-retrieval recall probe (gate the spend before any paid generation run), NOT another generator.
+
+### A1 follow-on — the $0 retrieval probes that F4 gated (both ran, no model, no spend)
+
+F4 said the refusals are genuine retrieval misses, so before paying to re-generate we tested — for free, since retrieval runs BEFORE the generator — whether *any* retrieval change would surface the missing answers. Two probes, both on the 12 CustomerSupport refusals, both measuring gold-answer content-token recall (faithfulness-checked: the probe's dense arm reproduces the real A1-store retrieval exactly, mean|Δ|=0.000):
+
+**Probe 1 — HYBRID retrieval (dense+BM25): NO-GO.** Swapped ONLY the retriever on the winner geometry (`pgc` + pooled + `grounded_complete`), dense → hybrid. Hybrid recovered **2/12** refusals (ex11 Δ+0.12, ex22 Δ+0.19); the other 10 were flat or worse. Mean gold recall barely moved (0.216 → 0.236), and even the two "wins" stayed far below the ~0.57 recall that *answered* questions get. Pre-registered gate was ≥4/12 → **NO-GO, $0 spent.** With Exp 6 (plain-RRF hybrid, also negative) that is two independent rejections → **the hybrid/BM25 retrieval line is CLOSED.** The refusals are not a dense-vs-lexical problem.
+
+**Probe 2 — corpus-presence / answerability: the gap is retrieval PRECISION on the pooled corpus, not missing data.** For each refusal, measured gold-answer content-token recall against (a) the top5 that reached the 70B, (b) the full corpus, (c) the example's OWN documents (the answerability ceiling). Control — mean own-docs recall: refusals **0.61** vs substantive answers **0.74** (comparable), but top5-to-generator recall: refusals **0.22** vs substantive **0.53**. So the answer content largely *exists* in the examples' own docs; pooled retrieval delivered only ~a third of it to the generator, because the right chunks compete against ~15k cross-ticket chunks in the pooled index.
+
+The script's auto-verdict said "RETRIEVAL GAP" but that **overstates it** — the token metric can't tell "answer is buried" from "gold answer is itself a refusal," so the eyeball guard (built in for exactly the earlier helium/chlorine reason) was decisive. Hand-classifying the 12 into three groups:
+- **~1 the 70B refused CORRECTLY** — the gold answer is *itself* a refusal (ex16: Q "recommended viscosity?" → gold "not explicitly stated in the given context"; its 0.33 recall is refusal-words matching, not buried content).
+- **~2–3 defensible refusals** — substantive gold but low own-docs recall (ex2 0.38, ex46 0.34): GPT-4's gold answer reached beyond the provided docs (generic troubleshooting steps not actually in an APAR record), so abstaining is reasonable.
+- **~8 genuine retrieval gaps** — substantive gold, high own-docs recall (ex5 0.76, ex12 0.82, ex22 0.81, ex35 0.96, ex38 0.67, ex39 0.74) but low top5 (~0.22): the content is in the docs and retrieval buried it.
+
+**Probe 3 — refusal overlap (70B vs 8B, $0, no model): the SAME examples defeat both models — direct proof the barrier is the context, not the generator.** On the 46 shared CustS examples (aligned by `example_id`), once free-phrased ("soft") refusals are counted alongside the canonical template, the two models' refusal sets nearly coincide: **Jaccard 0.82, and ZERO examples that the 8B refuses but the 70B answers.** A 20× capacity increase does not change *which* questions get declined → the decline is driven by the retrieved context, not model capacity. This is the per-example version of A1's aggregate null. **Measurement caveat surfaced (honest limitation):** our refusal detector matches only the canonical prefix string, so it undercounts soft-phrased refusals — the 8B especially (canonical 15% → ~25% counting hedged declines). Reported refusal rates (70B CustS 24% / GenK 20%) are therefore clean-refusal LOWER BOUNDS; counting hedged partial-declines ("the context does not state X, however it mentions Y") pushes them to ~34% / ~32%. This changes no conclusion — it strengthens Probe 3.
+
+**Combined conclusion of A1 + all three probes — the binding constraint is retrieval PRECISION on a large mixed corpus, and it is a genuine ceiling, not an unpicked lever.** Not the generator (A1 null), not dense-vs-lexical (probe 1 NO-GO), not missing data (probe 2: content exists at 0.61 own-docs recall). The ~8 genuine misses are the pooled penalty — the answer's chunks lose to cross-ticket competition. Every standard lever that could raise pooled precision is spent: reranker (Exp 3/11/C, closed), MMR (Exp 19), chunking (Exp 7/8/10), hybrid (Exp 6 + probe 1), top_n widening (Exp 17, backfires via distractors). The one mechanism that would close it — scoping retrieval to the question's own ticket (≈ the per_example setup) — is **not available at inference** (you don't know a query's source ticket in the pooled/demo setting; that's precisely what pooling tests). So the residual ~22% refusal rate is a property of the hard pooled retrieval task, correctly surfaced by a well-behaved (appropriately abstaining) generator — a clean closing finding, not a fixable bug.
+
+---
+
 *Data sources: `results/pooled/ragbench_matrix_n50_pooled.csv` (Exp 1–3),
 `..._bge.csv` + `..._complete.csv` (Exp 4), `..._complete_rerank.csv` + `..._complete_top3.csv` (Exp 5),
 `..._hybrid.csv` + `..._hybrid_dense_heavy.csv` (Exp 6),
@@ -1700,4 +1785,5 @@ is already local (42 GB) → that test can run at **$0 locally** first, with Gro
 `..._pgc_complete_gemma.csv` + `..._complete_top3_gemma.csv` (Exp E, gemma2:9b on both winners — REJECTED),
 `..._pgc_coverage.csv` (Exp G, procedural coverage prompt — REJECTED, backfired),
 `..._pgc_fewshot.csv` (Exp H, few-shot demonstration prompt — REJECTED, no lift),
+`..._a1_70b_judge8b.csv` + `..._a1_70b_judge120b.csv` (Exp A1, 70B generator on both winners scored by BOTH judges from one answer store `results/answers/a1_70b.jsonl` — NULL generator gain; the 120B rows are judge inflation, not a capability win),
 `results/pooled/figures/` (charts). Per-example track + reference comparison live in `EXPERIMENTS.md`.*
