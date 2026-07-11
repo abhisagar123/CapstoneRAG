@@ -1,7 +1,7 @@
 # High-Level Design (HLD) — CapstoneRAG
 
 **Project:** Real-World RAG System (Group 16, AI/ML PGCP capstone)
-**Status:** living document · last updated 2026-06-06
+**Status:** living document · last updated 2026-07-11
 **Scope:** the *what* and *why* of the system. Implementer-level detail (interfaces, schemas,
 sequences) lives in [`LLD.md`](./LLD.md).
 
@@ -129,9 +129,12 @@ flowchart LR
 | **RGB evaluator** | The 4 robustness-ability metrics | planned (Phase 3) |
 | **Demo** | Gradio app: domain → query → answer + sources | planned (Phase 4) |
 
-Optional (interfaces now, implementations after Review #1): **QueryTransform** (HyDE / decomposition),
-**Summarizer** (context compression). *Query classification* is intentionally dropped — RAGBench always
-retrieves and always ships a document list, so it adds nothing here.
+Optional: **Summarizer** (context compression — **built**, `src/summarization/`; swept in Pooled Exp 14/14b
+and used by SAC chunking in Legal Phase A) and **QueryTransform** (HyDE / decomposition — interface only).
+**Query classification** (Stage 0, retrieve-or-not) is **built but off by default** (`src/query_classifier/`:
+`always_retrieve` + `heuristic`): it adds nothing to the RAGBench *metrics* (RAGBench always retrieves and
+always ships a document list), so no config enables it — it exists as pipeline scaffolding for the Gradio demo,
+where routing chit-chat away from retrieval is useful. Not a metrics lever; documented as such.
 
 ## 7. Data flow
 

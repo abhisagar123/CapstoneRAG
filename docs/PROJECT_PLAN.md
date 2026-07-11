@@ -8,6 +8,16 @@ Google Colab (free / Pro) for compute.
 prove it against RAGBench's reference scores, then optimise the pipeline. Do RAGBench first, then RGB,
 then bonus.
 
+> **⏱️ Status vs this plan (2026-07-11).** This is the original plan; here's where we actually are.
+> **Phases 0–1 done** (repo/EDA, TRACe evaluator validated at RMSE 0, modular pipeline, judge locked =
+> `llama3.1:8b`). **Phase 2 in progress** — pooled per-domain sweeps complete on **GenKnowledge** +
+> **CustomerSupport** (30+ documented experiments; the headline is that the system is *retrieval-bound* —
+> generation levers up to a 20× generator are NULL) and a **Legal/CUAD** per-example Phase A done;
+> **Biomedical + Finance still to sweep. Phase 3 (RGB) and Phase 4 (Gradio demo + report) not started —
+> these are the highest-value remaining gaps.** Live findings live in `docs/POOLED_EXPERIMENTS.md`,
+> `docs/EXPERIMENTS.md`, and `docs/legal/PHASE_A_FINDINGS.md`; component/status detail in the README table.
+> Below, `gpt-4o-mini`-as-judge is superseded — the judge is the local open-weight `llama3.1:8b` (see README).
+
 ---
 
 ## 0. Guiding principles
