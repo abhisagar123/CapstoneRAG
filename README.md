@@ -25,9 +25,17 @@ are implemented from the papers, not pulled from a ready-made library.
 | 1a | TRACe evaluator — **math half** (the 4 metrics from gold labels) | ✅ done & validated |
 | 1b | TRACe evaluator — **LLM-judge half** (labels our own pipeline) | ✅ built; judge locked (`llama3.1:8b`, local); bigger judges (incl. Groq) used to *validate* that choice |
 | 1c | Modular RAG pipeline (built brick by brick) + config + experiment runner | ✅ built |
-| 2 | Strategy × domain results matrix + per-domain ablations + reference-score comparison | 🚧 N=50 matrix on 2 domains; 5 experiments done (see `docs/EXPERIMENTS.md`); more domains next |
+| 2 | Strategy × domain results matrix + per-domain ablations + reference-score comparison | 🚧 3 domains tuned (GenKnowledge + CustomerSupport pooled; Legal/CUAD per-example Phase A); 30+ documented experiments across both tracks (`docs/POOLED_EXPERIMENTS.md`, `docs/EXPERIMENTS.md`); Biomedical + Finance next |
 | 3 | RGB robustness evaluation | ⬜ |
 | 4 | Gradio demo + report | ⬜ |
+
+> **Headline finding (stable across both tracks, N=50):** retrieval is at/above the RAGBench reference;
+> the gap is on **adherence + completeness (generation-side)**. But every *generation* lever we tried
+> (stronger embedder, bigger generator — up to a **20× `llama-3.3-70b`**, Pooled Exp A1) is a statistical
+> **NULL** on TRACe: the binding constraint is **retrieval precision on the pooled corpus**, not the model.
+> The levers that *do* move scores: **PGC chunking** (CustomerSupport), the **`grounded_complete` prompt**,
+> and a **bigger generator** on CustomerSupport only. A methodological result fell out too: the **judge
+> choice moves scores far more than the generator does** (see `docs/EXPERIMENTS.md` judge re-validation).
 
 > Open-source models run **locally via Ollama** (judge `llama3.1:8b`, generator `llama3.2:3b`) — except
 > Chinese models. The `hf`/Colab path is retained as an alternative. See `docs/EXPERIMENTS.md` for results and
@@ -41,9 +49,11 @@ generator ✅ (ollama local · groq hosted · hf for Colab · echo for tests) ·
 `run_matrix()` runs configs × domains into a resumable results CSV, and the TRACe **judge** (`llama3.1:8b` via the
 exact RAGBench Appendix-7.4 prompt; OpenAI can drop in later via the same interface) produces the labels that fill
 in real scores. Both a terminal runner (`scripts/run_matrix.py`) and a Colab notebook (`04_run_matrix.ipynb`) drive
-this from the same shared helpers. **Done so far:** judge selected by agreement with reference scores; an N=50
-matrix on 2 domains; the pipeline's scores compared to RAGBench's reference scores
-(`scripts/compare_reference.py`); 5 documented experiments. **Remaining:** more domains → RGB (Task 2) → demo.
+this from the same shared helpers. **Done so far:** judge selected by agreement with reference scores (and
+*re-validated* against bigger Groq judges — the locked 8B holds); N=50 pooled sweeps on GenKnowledge +
+CustomerSupport plus a Legal/CUAD per-example Phase A; the pipeline's scores compared to RAGBench's
+reference scores (`scripts/compare_reference.py`); **30+ documented experiments** across the two tracks,
+including the decisive 20× generator test (Pooled Exp A1). **Remaining:** Biomedical + Finance → RGB (Task 2) → demo.
 
 > **Compute (revised 10 Jun 2026):** open-source models run **locally via Ollama** on the dev Mac — **except
 > Chinese models**. The in-process `transformers` path (`type: hf`) remains as a Colab alternative. Pure-Python
@@ -81,8 +91,10 @@ src/
     validate.py      # validates trace.py (math half) against RAGBench reference scores
     judge_validate.py # validates the judge half: its scores vs the reference (RMSE / accuracy)
     compare.py       # OUR matrix scores vs reference: per-cell signed gaps + bias/spread summary + charts
-configs/             # experiment definitions (one YAML = one pipeline setup) + README
+configs/             # experiment definitions (one YAML = one pipeline setup) + README (~49 configs)
 scripts/             # terminal tools: run_matrix / compare_reference / run_judge_validation / plot_pooled
+                     #   two-phase 70B experiment: generate_answers (persist answers) → score_answers (one judge per run)
+                     #   plot_slide_figures (presentation charts, no model — reads committed CSVs)
 tests/               # lightweight assert scripts (python tests/check_*.py)
 notebooks/
   01_eda.ipynb                  # dataset schema confirmation + chunking-lever analysis

@@ -44,3 +44,4 @@ ragbench_*.csv
 # results/pooled/ragbench_matrix_*.csv is tracked, not silently ignored.
 !results/**/ragbench_matrix*.csv
 !results/ragbench_matrix*.csv
+docs/PROGRESS_PRESENTATION.md

@@ -1,0 +1,3 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+grounded_pooled_pgc_complete.yaml,pgc|minilm|faiss|dense|none|reverse|none|grounded_complete|groq,CustomerSupport,pgc,minilm,faiss,dense,none,reverse,none,grounded_complete,groq,50,49,0.3262335859903817,0.21671582044581542,0.7392093406056887,0.7346938775510204,done (openai/gpt-oss-120b)
+grounded_pooled_complete_top3.yaml,fixed|minilm|faiss|dense|none|reverse|none|grounded_complete|groq,GenKnowledge,fixed,minilm,faiss,dense,none,reverse,none,grounded_complete,groq,50,50,0.32820835910883417,0.2625751605013375,0.740553613053613,0.76,done (openai/gpt-oss-120b)

@@ -1,7 +1,7 @@
 # Low-Level Design (LLD) — CapstoneRAG
 
 **Companion to:** [`HLD.md`](./HLD.md) (system-level *what/why*). This document is the *how*.
-**Status:** living document · last updated 2026-06-09.
+**Status:** living document · last updated 2026-07-11.
 
 > ⚠️ **Design intent vs as-built.** Sections marked **AS-BUILT** reflect real, shipped code (verified
 > against the source). Unmarked sketches (e.g. the optional QueryTransform/Summarizer, the `expand_grid`
@@ -366,9 +366,10 @@ generator:  { type: ollama, model: llama3.1:8b }     # local (Mac); or type: hf 
 splitter:   { type: regex }                             # bridge to the judge
 ```
 
-> Note: the as-built `PipelineConfig` (`src/config.py`) has no `summarizer` field yet (optional stage,
-> deferred) and *adds* a required `splitter` (the segmenter's strategy). The §8 dataclass sketch above
-> predates that — `src/config.py` is the source of truth.
+> Note: the as-built `PipelineConfig` (`src/config.py`) now HAS optional `summarizer` and `query_classifier`
+> fields (both wired into `src/pipeline.py` — summarizer at Stage 5, query_classifier at Stage 0, each a
+> no-op / skipped when absent) and *adds* a required `splitter` (the segmenter's strategy). `config_id`
+> accordingly has 9 stage slots (summarizer at position 7). `src/config.py` is the source of truth.
 
 ## 9. Experiment runner (produces the deliverable matrix)
 
