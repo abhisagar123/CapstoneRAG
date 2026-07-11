@@ -75,6 +75,65 @@ A different-family or larger judge (gemma/70B) was tested and is **not** a clear
 so we don't re-litigate it. (Judge and generator are independent roles; the generator can be any model.)
 **Parked (only if ever needed):** schema-constrained JSON output (proven on Ollama) for fewer parse retries.
 
+### Update (2 Jul 2026) — full per-config 70B validation on the two reported domains
+
+The comparison above stopped the 70B judge after **covidqa alone** (local 70B was too slow to finish
+all four), and concluded from that single domain that "size is not a lever (9× → +0.01 relevance)."
+We have since re-run the 70B judge on **all 7 configs of our two reported domains** — this time via
+Groq (`llama-3.3-70b-versatile`, hosted → ~20 min, ~$0.8 real spend, N=50/config; same-family, one
+version newer than the local 3.1). With 7 configs instead of 1, that conclusion needs **revising —
+with one honest caveat.** Source: `results/validation/judge_validation__llama-3-3-70b-versatile__baseline__n50.csv`.
+
+| domain/config | rel RMSE 8B → 70B | compl RMSE 8B → 70B | adh acc 8B → 70B |
+|---|---|---|---|
+| GenKnowledge/hotpotqa | 0.224 → **0.137** | 0.626 → **0.336** | 0.72 → **0.94** |
+| GenKnowledge/msmarco | **0.247** → 0.303 | 0.504 → **0.385** | 0.80 → **0.84** |
+| GenKnowledge/hagrid | 0.254 → **0.223** | 0.454 → **0.329** | 0.82 → **0.84** |
+| GenKnowledge/expertqa | **0.330** → 0.457 | 0.537 → **0.410** | 0.62 → **0.68** |
+| CustomerSupport/techqa | **0.119** → 0.281 | 0.725 → **0.494** | 0.57 → **0.82** |
+| CustomerSupport/emanual | **0.283** → 0.289 | 0.515 → **0.496** | 0.82 → 0.82 |
+| CustomerSupport/delucionqa | **0.217** → 0.327 | 0.632 → **0.424** | 0.94 → 0.92 |
+| **mean (7 reported)** | **0.239** → 0.288 | 0.571 → **0.411** | 0.76 → **0.84** |
+
+(util RMSE also improves: 0.191 → 0.137. Bold = closer to gold / higher adherence.)
+
+**Findings + reasoning:**
+- **Size helps the two metrics we were actually stuck on.** Completeness RMSE 0.571 → **0.411**
+  (closer to gold in all 7 configs) and adherence 0.76 → **0.84** (5/7). The clearest case is
+  `techqa` (long IBM support docs): adherence **0.57 → 0.82**. *Mechanism* (from the over/under-flag
+  split): on techqa the 8B *over-flagged* supported answers as hallucinations **17×** — it couldn't
+  follow the long document and defaulted to "unsupported"; the 70B over-flags only 9×. **A too-small
+  judge fails hardest exactly where the documents are hardest** — which is the concrete, on-our-domains
+  evidence for the mentor's "judge ≥ generator" principle.
+- **BUT relevance regresses** (0.239 → 0.288, closer in only 2/7), as a *directional over-marking*
+  (signed error positive on every config, up to +0.37 on expertqa) — the bigger judge calls more
+  sentences relevant than GPT-4 did.
+- **That relevance regression is a version/host artifact, NOT a size effect** — the covidqa control
+  proves it:
+
+  | judge (covidqa) | rel RMSE | rel signed | compl RMSE | adh acc |
+  |---|---|---|---|---|
+  | `llama3.1:8b` (local) | 0.176 | −0.001 | 0.511 | 0.74 |
+  | `llama3.1:70b` (local, 3.1) | **0.166** | −0.055 | **0.382** | **0.78** |
+  | `llama-3.3-70b` (Groq, 3.3) | 0.263 | +0.138 | 0.422 | 0.74 |
+
+  Local 70B-**3.1** was *better* than the 8B on relevance (0.166 vs 0.176); only **3.3-on-Groq**
+  over-marks (0.263, signed +0.138). So "a bigger judge is worse at relevance" is **false** — the
+  honest statement is "this specific 3.3/Groq judge over-marks relevance." The completeness and
+  adherence gains, by contrast, hold under **both** 70B variants → those are genuine size effects.
+
+**What this changes — and what it deliberately does NOT:**
+- **The locked scoring judge stays `llama3.1:8b`** (decision above, unchanged). Swapping the scorer
+  mid-project would invalidate every existing config-vs-config comparison, and the 8B's *consistent*
+  bias still cancels in deltas. This result does not re-open that.
+- **It updates the "size is not a lever" claim.** That was a covidqa-only artifact; across 7 configs a
+  bigger judge is a measurably better *instrument* on completeness/adherence. Consequence: a bigger
+  judge is the right choice for an **independent cross-check** of any bigger-*generator* result, even
+  though it doesn't replace the locked scorer.
+- **Still open (this does NOT answer it):** this is accuracy-vs-gold. It does *not* test whether a
+  judge inflates its *own* generator's answers (**self-preference**). That needs an independent-family
+  judge (`gpt-oss-120b`) scoring the generator's outputs — tracked as a separate check.
+
 ---
 
 ## Experiment 2 — Strategy × domain matrix (first pass)
