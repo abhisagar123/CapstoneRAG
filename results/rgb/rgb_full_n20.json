@@ -1,0 +1,69 @@
+{
+  "config": {
+    "backend": "ollama",
+    "model": "llama3.1:8b",
+    "n": 20,
+    "passage_num": 5,
+    "noise_rates": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "seed": 42
+  },
+  "noise_robustness": {
+    "0.0": {
+      "accuracy": 0.95,
+      "n": 20
+    },
+    "0.2": {
+      "accuracy": 1.0,
+      "n": 20
+    },
+    "0.4": {
+      "accuracy": 0.95,
+      "n": 20
+    },
+    "0.6": {
+      "accuracy": 0.9,
+      "n": 20
+    },
+    "0.8": {
+      "accuracy": 0.85,
+      "n": 20
+    }
+  },
+  "negative_rejection": {
+    "rejection_rate": 0.65,
+    "n": 20
+  },
+  "information_integration": {
+    "0.0": {
+      "accuracy": 0.15,
+      "n": 20
+    },
+    "0.2": {
+      "accuracy": 0.2,
+      "n": 20
+    },
+    "0.4": {
+      "accuracy": 0.25,
+      "n": 20
+    },
+    "0.6": {
+      "accuracy": 0.1,
+      "n": 20
+    },
+    "0.8": {
+      "accuracy": 0.1,
+      "n": 20
+    }
+  },
+  "counterfactual_robustness": {
+    "error_detection_rate": 0.3,
+    "error_correction_rate": 0.25,
+    "n": 20
+  }
+}
