@@ -26,7 +26,7 @@ are implemented from the papers, not pulled from a ready-made library.
 | 1b | TRACe evaluator — **LLM-judge half** (labels our own pipeline) | ✅ built; judge locked (`llama3.1:8b`, local); bigger judges (incl. Groq) used to *validate* that choice |
 | 1c | Modular RAG pipeline (built brick by brick) + config + experiment runner | ✅ built |
 | 2 | Strategy × domain results matrix + per-domain ablations + reference-score comparison | 🚧 3 domains tuned (GenKnowledge + CustomerSupport pooled; Legal/CUAD per-example Phase A); 30+ documented experiments across both tracks (`docs/POOLED_EXPERIMENTS.md`, `docs/EXPERIMENTS.md`); Biomedical + Finance next |
-| 3 | RGB robustness evaluation | ⬜ |
+| 3 | RGB robustness evaluation | 🚧 **harness built & tested** — `src/rgb.py` (4 abilities, deterministic no-judge metrics) + resumable `scripts/run_rgb_eval.py` + 19 offline checks; validated end-to-end on a live Ollama run. Multi-model N=50 report pending |
 | 4 | Gradio demo + report | ⬜ |
 
 > **Headline finding (stable across both tracks, N=50):** retrieval is at/above the RAGBench reference;
@@ -53,7 +53,9 @@ this from the same shared helpers. **Done so far:** judge selected by agreement 
 *re-validated* against bigger Groq judges — the locked 8B holds); N=50 pooled sweeps on GenKnowledge +
 CustomerSupport plus a Legal/CUAD per-example Phase A; the pipeline's scores compared to RAGBench's
 reference scores (`scripts/compare_reference.py`); **30+ documented experiments** across the two tracks,
-including the decisive 20× generator test (Pooled Exp A1). **Remaining:** Biomedical + Finance → RGB (Task 2) → demo.
+including the decisive 20× generator test (Pooled Exp A1). **RGB (Task 2) harness is built & tested**
+(`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`; see the RGB run guide below). **Remaining:**
+Biomedical + Finance sweeps → the multi-model RGB N=50 report → demo.
 
 > **Compute (revised 10 Jun 2026):** open-source models run **locally via Ollama** on the dev Mac — **except
 > Chinese models**. The in-process `transformers` path (`type: hf`) remains as a Colab alternative. Pure-Python
@@ -137,6 +139,7 @@ import pprint; pprint.pp(validate_all(n=50))"
 python tests/check_compare.py        # the reference-comparison layer
 python tests/check_judge.py          # the judge (parsing + backends)
 python tests/check_generation.py     # the generators
+python tests/check_rgb.py            # RGB (Task 2) scoring semantics — 19 checks
 ```
 
 > **Which Python?** The heavy stack (torch / sentence-transformers / faiss / datasets) lives in a
@@ -232,6 +235,22 @@ benchmark) and **spread** (std of the gap across configs — how consistent that
   ```bash
   .venv-eda/bin/python scripts/plot_pooled.py
   ```
+- **RGB robustness (Task 2)** — score an open-weight LLM on the 4 RGB abilities. Deterministic
+  substring metrics (no judge); runs are resumable. First get the data:
+  `git clone https://github.com/chen700564/RGB` and point `--rgb-data-path` at its `data/` dir.
+  ```bash
+  # offline wiring smoke test (no model)
+  python scripts/run_rgb_eval.py --backend echo --n 3 --rgb-data-path /path/to/RGB/data
+  # a real run, local & free — repeat for ≥3 models to satisfy the brief
+  python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.2:3b --n 50 --rgb-data-path /path/to/RGB/data
+  python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.1:8b --n 50 --rgb-data-path /path/to/RGB/data
+  python scripts/run_rgb_eval.py --backend ollama --gen-model gemma2:9b   --n 50 --rgb-data-path /path/to/RGB/data
+  # a single ability, or the paid Groq backend (guarded by the $4.50 cap)
+  python scripts/run_rgb_eval.py --ability counterfactual --backend ollama --gen-model llama3.1:8b --rgb-data-path /path/to/RGB/data
+  ```
+  Outputs: per-example answers → `results/rgb/rgb_answers.jsonl` (resume store), aggregated metrics →
+  `results/rgb/rgb_eval_results.json`. Reports Accuracy (noise + integration), Rejection Rate, and
+  Acc / Acc_doc / ED / CR (counterfactual).
 
 ## Model backends (all open-weight; no Chinese-origin models)
 

@@ -126,7 +126,7 @@ flowchart LR
 | **Pipeline + Runner** | Assemble components from config; loop configs × domains | ✅ **built** (brick 9; config + pipeline + runner) |
 | **TRACe math** | The 4 metrics from sentence labels | ✅ **built & validated** |
 | **TRACe judge** | Produce R/U/support labels for our pipeline's answers | ✅ **built** (brick 10; OSS `hf` judge on Colab + fake for tests) |
-| **RGB evaluator** | The 4 robustness-ability metrics | planned (Phase 3) |
+| **RGB evaluator** | The 4 robustness-ability metrics + prompt/doc-mixing harness | ✅ **built** (`src/rgb.py` pure core + `scripts/run_rgb_eval.py` runner + `tests/check_rgb.py`; deterministic, no judge) |
 | **Demo** | Gradio app: domain → query → answer + sources | planned (Phase 4) |
 
 Optional: **Summarizer** (context compression — **built**, `src/summarization/`; swept in Pooled Exp 14/14b
