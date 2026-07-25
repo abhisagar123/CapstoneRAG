@@ -77,8 +77,13 @@ src/
     ├── trace.py          # ✅ 4 TRACe metrics from labels (BUILT)
     ├── validate.py       # ✅ validate the MATH half vs reference scores (BUILT)
     ├── judge_validate.py # ✅ validate the JUDGE half vs reference scores (§9.4)
-    ├── compare.py        # ✅ our matrix scores vs reference scores (gaps + bar charts)
-    └── rgb.py            # RGB 4-ability metrics (Phase 3)
+    └── compare.py        # ✅ our matrix scores vs reference scores (gaps + bar charts)
+
+(RGB — Task 2 — lives OUTSIDE evaluator/, at the repo top level, since it is a whole benchmark
+ harness rather than a pure-metric file; see §10:)
+src/rgb.py                # ✅ RGB pure core: prompt + doc-mixing + matching + metrics (Phase 3)
+scripts/run_rgb_eval.py   # ✅ RGB runner (I/O + loop over the core)
+tests/check_rgb.py        # ✅ RGB offline checks (19)
 ```
 
 > **Convention — one file per strategy for multi-implementation components.** Any component expected to
@@ -402,19 +407,50 @@ diffable. One component changes at a time across rows — that is what makes the
 (Notebook 04 adds a `config_name` column keyed on the YAML filename, since `config_id` is built from
 stage *types* and would collide for two configs differing only in a param.)
 
-## 10. RGB evaluator (Task 2 — Phase 3)
+## 10. RGB evaluator (Task 2 — Phase 3) ✅ built
 
-```python
-# src/evaluator/rgb.py
-def noise_robustness(pred, gold) -> bool            # accuracy: gold answer string present in pred
-def information_integration(pred, gold) -> bool     # accuracy (multi-part)
-def negative_rejection(pred) -> bool                # emitted the instructed refusal string
-def error_detection(pred) -> bool                   # flagged "factual errors present"
-def error_correction(pred, gold) -> bool            # flagged AND gave the corrected answer
+RGB is the whole benchmark *harness* — prompt construction, per-ability document mixing, answer
+matching, and metric aggregation — not just a metrics file. So (unlike the pure `evaluator/trace.py`
+math) it lives as a **top-level pure core `src/rgb.py`** plus a thin I/O runner and its own test file.
+*(Deviation from the original plan, which sketched `src/evaluator/rgb.py`; recorded here for
+transparency. The harness spans prompt+mixing+metrics, so a top-level module is the more honest home.)*
+
+```
+src/rgb.py                 # ✅ PURE core — no I/O, no model, unit-testable
+scripts/run_rgb_eval.py    # ✅ I/O + loop runner over the core (load data → generate → score → persist)
+tests/check_rgb.py         # ✅ 19 offline checks pinning the scoring semantics (house check_* style)
 ```
 
-Inputs are constructed per RGB's protocol (relevant + noisy docs, etc.) with instruction prompts.
-Evaluated over 4–5 open-source LLMs (English split). Metrics are deterministic string checks — no judge.
+```python
+# src/rgb.py — the pure core
+build_prompt(query, docs) -> str                    # Figure-3 prompt: system rules + docs + question
+build_closed_book_prompt(query) -> str              # no-doc prompt for counterfactual Acc baseline
+
+check_answer(response, answer) -> bool              # strict AND over sub-answers; ANY over variants
+is_rejection(response) -> bool                      # EXACT substring "insufficient information"
+detects_error(response) -> bool                     # EXACT substring "factual errors"
+
+mix_noise_docs(example, noise_rate, ...)            # neg=ceil(passage_num*rate); rate 1.0 = all-negative (rejection)
+mix_integration_docs(example, noise_rate, ...)      # ONE doc per sub-answer cluster first → never starves a hop
+mix_counterfactual_docs(example, ...)               # all-wrong docs at the standard setting
+
+accuracy(flags) / rejection_rate(flags)             # noise + integration / negative rejection
+counterfactual_metrics(records) -> {acc_doc, error_detection_rate, error_correction_rate, ...}
+```
+
+Key semantics (all verified against the paper + reference `evalue.py`, and pinned by tests):
+- **Matching is case-insensitive *substring*, not exact match** — the dataset ships each answer with
+  many surface variants (e.g. 8 date formats), so a substring test needs no date/number normalization.
+- **Rejection / error-detection match the exact instructed phrases only** — synonym matchers would count
+  a hedge-that-still-answers or a self-reference as a success and inflate the score.
+- **Counterfactual reports four metrics** (brief's page-4 table): **Acc** (closed-book parametric
+  baseline), **Acc_doc** (with wrong docs), **ED** (detection rate), **CR** (correction rate — *conditional
+  on detection*: `correct∧detected / detected`, defined 0 when nothing is detected).
+- **Reproducible:** per-example doc mixing is seeded (`2333`); every metric is deterministic — **no judge**.
+
+Runner: `--backend {ollama,groq,echo}`, `--gen-model`, `--n`, `--ability`, `--noise-rates`. Answers persist
+to a JSONL store keyed by `(ability, model, noise_rate, question_id)`, so runs are **resumable** — a slow
+local or paid Groq generation is never repeated. Evaluated over ≥3 open-source LLMs (English split).
 
 ## 11. Error handling & testing
 

@@ -8,13 +8,15 @@ Google Colab (free / Pro) for compute.
 prove it against RAGBench's reference scores, then optimise the pipeline. Do RAGBench first, then RGB,
 then bonus.
 
-> **⏱️ Status vs this plan (2026-07-11).** This is the original plan; here's where we actually are.
+> **⏱️ Status vs this plan (2026-07-25).** This is the original plan; here's where we actually are.
 > **Phases 0–1 done** (repo/EDA, TRACe evaluator validated at RMSE 0, modular pipeline, judge locked =
 > `llama3.1:8b`). **Phase 2 in progress** — pooled per-domain sweeps complete on **GenKnowledge** +
 > **CustomerSupport** (30+ documented experiments; the headline is that the system is *retrieval-bound* —
 > generation levers up to a 20× generator are NULL) and a **Legal/CUAD** per-example Phase A done;
-> **Biomedical + Finance still to sweep. Phase 3 (RGB) and Phase 4 (Gradio demo + report) not started —
-> these are the highest-value remaining gaps.** Live findings live in `docs/POOLED_EXPERIMENTS.md`,
+> **Biomedical + Finance still to sweep. Phase 3 (RGB) — the evaluation harness is now built & tested**
+> (`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`; deterministic no-judge metrics, validated
+> on a live Ollama run); the **multi-model N=50 results table** and **Phase 4 (Gradio demo + report)** are the
+> highest-value remaining gaps. Live findings live in `docs/POOLED_EXPERIMENTS.md`,
 > `docs/EXPERIMENTS.md`, and `docs/legal/PHASE_A_FINDINGS.md`; component/status detail in the README table.
 > Below, `gpt-4o-mini`-as-judge is superseded — the judge is the local open-weight `llama3.1:8b` (see README).
 
@@ -71,8 +73,8 @@ rag-capstone/
 │   ├── generator.py       # open-source LLM wrapper
 │   ├── pipeline.py        # end-to-end orchestration + per-domain config
 │   ├── evaluator/
-│   │   ├── trace.py       # the 4 TRACe metrics (CORE)
-│   │   └── rgb.py         # 4 RGB ability metrics
+│   │   └── trace.py       # the 4 TRACe metrics (CORE)
+│   ├── rgb.py             # RGB harness: prompt + doc-mixing + 4-ability metrics (top level, not evaluator/)
 │   └── config.py          # per-domain settings
 ├── results/               # CSVs / the strategy×domain matrix
 └── app/                   # Gradio demo
@@ -146,16 +148,16 @@ rag-capstone/
 
 **Goal:** evaluate open-source LLMs on the 4 RGB abilities.
 
-- [ ] Get RGB data (English split) from `github.com/chen700564/RGB`.
-- [ ] Implement RGB metrics (`src/evaluator/rgb.py`):
-  - [ ] Noise Robustness — accuracy (exact match).
-  - [ ] Information Integration — accuracy (exact match).
-  - [ ] Negative Rejection — rejection rate (model emits the instructed refusal).
-  - [ ] Counterfactual Robustness — error detection rate & correction rate.
-- [ ] Run **4–5 open-source LLMs** (non-Chinese: e.g. Llama-3.1-8B, Mistral-7B, Gemma-2-9B, Phi-3-mini) — only ~1000 questions, feasible locally via Ollama or in 4-bit on Colab.
-- [ ] Tabulate results per ability per model + short analysis.
+- [x] Get RGB data (English split) from `github.com/chen700564/RGB`. *(external dataset — cloned, not vendored; `--rgb-data-path` points at its `data/`)*
+- [x] Implement RGB metrics — built at **`src/rgb.py`** (pure core) + `scripts/run_rgb_eval.py` (runner) + `tests/check_rgb.py` (19 offline checks), *not* `src/evaluator/rgb.py`: RGB is a whole benchmark harness (prompt + doc-mixing + metrics), so it lives at the top level rather than beside the pure TRACe math. Metrics are case-insensitive **substring** checks (the dataset ships answer variants), not exact match.
+  - [x] Noise Robustness — accuracy vs noise ratio.
+  - [x] Information Integration — accuracy (multi-part; strict AND over sub-answers; one doc per sub-answer cluster so no hop is starved).
+  - [x] Negative Rejection — rejection rate (model emits the exact instructed refusal phrase).
+  - [x] Counterfactual Robustness — Acc (closed-book) / Acc_doc / error-detection rate / error-correction rate (correction conditional on detection).
+- [x] Runner supports ≥3 open-source LLMs via one `--gen-model` flag (local Ollama or paid Groq under the $4.50 cap); resumable JSONL store. *Validated end-to-end on a live Ollama run (llama3.2:3b, all 4 abilities).*
+- [ ] **Run the multi-model N=50 sweep** (e.g. `llama3.2:3b`, `llama3.1:8b`, `gemma2:9b`) and **tabulate results per ability per model + short analysis.** ← remaining
 
-**Deliverable (Review #2):** RGB scores across models + analysis.
+**Deliverable (Review #2):** RGB scores across models + analysis. *(harness done; the cross-model results table is the remaining piece.)*
 
 ---
 
