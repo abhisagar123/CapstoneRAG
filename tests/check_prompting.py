@@ -23,7 +23,12 @@ def _chunks(texts):
 
 
 def test_registered():
-    assert set(available("prompt")) == {"grounded", "minimal", "grounded_complete", "extractive"}
+    # Explicit inventory (a canary): adding/removing a prompt builder should be a conscious
+    # edit here. Grew from the original 4 to 6 when the coverage/few-shot variants landed.
+    assert set(available("prompt")) == {
+        "grounded", "minimal", "grounded_complete", "extractive",
+        "grounded_coverage", "grounded_fewshot",
+    }
 
 
 def test_format_chunks_numbered_in_order():
@@ -82,12 +87,14 @@ def test_extractive_keeps_grounding_adds_quote_steer():
     assert "What is X?" in e and "[1] ctx one" in e
 
 
-def test_both_satisfy_interface_and_return_str():
-    for t in ("grounded", "minimal", "grounded_complete", "extractive"):
+def test_all_satisfy_interface_and_return_str():
+    # Iterate the registry (not a hard-coded list) so EVERY registered builder is exercised
+    # — a new variant is covered automatically instead of silently skipping the interface check.
+    for t in available("prompt"):
         b = build("prompt", t)
-        assert isinstance(b, PromptBuilder)
+        assert isinstance(b, PromptBuilder), t
         out = b.build("q?", _chunks(["c"]))
-        assert isinstance(out, str) and len(out) > 0
+        assert isinstance(out, str) and len(out) > 0, t
 
 
 def test_empty_chunks_still_builds():

@@ -29,6 +29,7 @@ MODEL_LABELS = {
     "rgb_answers__llama3.2-3b":   "Llama3.2-3B",
     "rgb_answers__llama3.1-8b":   "Llama3.1-8B",
     "rgb_answers__gemma2-9b":     "Gemma2-9B",
+    "rgb_answers__phi4-14b":      "Phi-4-14B",
     "rgb_answers__llama3.3-70b":  "Llama3.3-70B",
 }
 
