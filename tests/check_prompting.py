@@ -24,10 +24,10 @@ def _chunks(texts):
 
 def test_registered():
     # Explicit inventory (a canary): adding/removing a prompt builder should be a conscious
-    # edit here. Grew from the original 4 to 6 when the coverage/few-shot variants landed.
+    # edit here. Grew from the original 4 to 6 (coverage/few-shot), then 7 (numeric_cot).
     assert set(available("prompt")) == {
         "grounded", "minimal", "grounded_complete", "extractive",
-        "grounded_coverage", "grounded_fewshot",
+        "grounded_coverage", "grounded_fewshot", "numeric_cot",
     }
 
 
@@ -85,6 +85,23 @@ def test_extractive_keeps_grounding_adds_quote_steer():
     assert "quote" in e.lower()                              # the new extractive instruction
     assert "quote" not in g.lower()                          # ...which the baseline lacks
     assert "What is X?" in e and "[1] ctx one" in e
+
+
+def test_numeric_cot_keeps_grounding_adds_calculation_scaffold():
+    # The Finance variant: strict grounding (held) PLUS a numeric chain-of-thought scaffold.
+    g = GroundedPromptBuilder().build("What is X?", _chunks(["ctx one"]))
+    nc = build("prompt", "numeric_cot").build("What is X?", _chunks(["ctx one"]))
+    assert "ONLY the context" in nc                          # grounding preserved
+    assert "cannot answer" in nc                             # refusal preserved
+    assert "step by step" in nc.lower()                      # the new CoT scaffold...
+    assert "calculation" in nc.lower()                       # ...and its calculation steer
+    assert "step by step" not in g.lower()                   # ...which the baseline lacks
+    assert "What is X?" in nc and "[1] ctx one" in nc
+
+
+def test_numeric_cot_refusal_configurable():
+    custom = build("prompt", "numeric_cot").__class__(refusal="NO ANSWER").build("q", _chunks(["c"]))
+    assert "NO ANSWER" in custom
 
 
 def test_all_satisfy_interface_and_return_str():
