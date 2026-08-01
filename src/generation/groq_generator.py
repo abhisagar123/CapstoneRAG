@@ -30,6 +30,8 @@ Prereq: export GROQ_API_KEY=...   (get a key at console.groq.com; the free tier 
 rate-limited per token/min + daily, hence the 429 back-off below).
 """
 
+from __future__ import annotations
+
 import os
 
 from ..registry import register

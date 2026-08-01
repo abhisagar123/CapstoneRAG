@@ -11,6 +11,8 @@ A "chunk" is a retrievable piece of a document; each later becomes a searchable
 vector. See LLD §2/§3.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 

@@ -46,3 +46,7 @@ ragbench_*.csv
 !results/ragbench_matrix*.csv
 docs/PROGRESS_PRESENTATION.md
 docs/RGB_CONTEXT.md
+
+# Local RGB run helper — hardcodes an absolute machine path (/Users/.../RGB/data),
+# so it's per-developer, not a portable deliverable. Keep it local.
+run_rgb_phi4.sh

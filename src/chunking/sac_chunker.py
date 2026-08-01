@@ -26,6 +26,8 @@ clearly a win for DENSE-only retrieval — hybrid configs need their own ablatio
 Registered as chunker type "sac":  {type: sac, size: 500, overlap: 0, summary_chars: 150}
 """
 
+from __future__ import annotations
+
 from ..registry import register
 from .base import Chunk, resolve_doc_ids
 

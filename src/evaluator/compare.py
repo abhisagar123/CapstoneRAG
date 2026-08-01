@@ -43,6 +43,8 @@ How to read each metric's gap (gap = ours - reference) — they are NOT symmetri
   * completeness— a derived ratio; noisiest; read last.
 """
 
+from __future__ import annotations
+
 from .validate import REFERENCE_FIELD, FRACTION_METRICS
 from ..data_loader import load_domain
 

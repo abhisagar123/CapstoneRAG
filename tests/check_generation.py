@@ -141,13 +141,21 @@ def test_groq_generator_posts_chat_schema_and_parses():
 def test_groq_generator_requires_key_lazily():
     # No key at construction is OK (offline config validation builds the object); the clear
     # error fires only when generate() actually needs to hit the API.
+    # HERMETIC: the key is resolved as `api_key or os.getenv("GROQ_API_KEY")` at construction,
+    # so we must clear the env var (a dev may have one exported) and restore it afterwards —
+    # otherwise this asserts the developer's shell, not the code.
     from src.generation.groq_generator import GroqGenerator
-    g = GroqGenerator(api_key=None)                    # constructs fine, no env key needed
+    saved = os.environ.pop("GROQ_API_KEY", None)
     try:
-        g.generate("Question: anything?\nAnswer:")
-        assert False, "expected RuntimeError when GROQ_API_KEY is missing"
-    except RuntimeError as e:
-        assert "GROQ_API_KEY" in str(e)                # actionable message, not a KeyError
+        g = GroqGenerator(api_key=None)                # constructs fine, no env key needed
+        try:
+            g.generate("Question: anything?\nAnswer:")
+            assert False, "expected RuntimeError when GROQ_API_KEY is missing"
+        except RuntimeError as e:
+            assert "GROQ_API_KEY" in str(e)            # actionable message, not a KeyError
+    finally:
+        if saved is not None:
+            os.environ["GROQ_API_KEY"] = saved
 
 
 def test_groq_generator_retries_on_429():
