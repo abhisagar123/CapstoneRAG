@@ -26,7 +26,7 @@ are implemented from the papers, not pulled from a ready-made library.
 | 1b | TRACe evaluator — **LLM-judge half** (labels our own pipeline) | ✅ built; judge locked (`llama3.1:8b`, local); bigger judges (incl. Groq) used to *validate* that choice |
 | 1c | Modular RAG pipeline (built brick by brick) + config + experiment runner | ✅ built |
 | 2 | Strategy × domain results matrix + per-domain ablations + reference-score comparison | 🚧 3 domains tuned (GenKnowledge + CustomerSupport pooled; Legal/CUAD per-example Phase A); 30+ documented experiments across both tracks (`docs/POOLED_EXPERIMENTS.md`, `docs/EXPERIMENTS.md`); Biomedical + Finance next |
-| 3 | RGB robustness evaluation | 🚧 **harness built & tested** — `src/rgb.py` (4 abilities, deterministic no-judge metrics) + resumable `scripts/run_rgb_eval.py` + 19 offline checks; validated end-to-end on a live Ollama run. Multi-model N=50 report pending |
+| 3 | RGB robustness evaluation | ✅ **6 open-source models scored at N=100** — `src/rgb.py` (4 abilities, deterministic no-judge metrics) + resumable `scripts/run_rgb_eval.py` + 19 offline checks; per-model answers/metrics + aggregated tables & plots in `results/rgb/` (`scripts/compute_rgb_scores.py` → `scripts/plot_rgb_results.py`). Written analysis rolls into the report (Phase 4) |
 | 4 | Gradio demo + report | ⬜ |
 
 > **Headline finding (stable across both tracks, N=50):** retrieval is at/above the RAGBench reference;
@@ -53,9 +53,10 @@ this from the same shared helpers. **Done so far:** judge selected by agreement 
 *re-validated* against bigger Groq judges — the locked 8B holds); N=50 pooled sweeps on GenKnowledge +
 CustomerSupport plus a Legal/CUAD per-example Phase A; the pipeline's scores compared to RAGBench's
 reference scores (`scripts/compare_reference.py`); **30+ documented experiments** across the two tracks,
-including the decisive 20× generator test (Pooled Exp A1). **RGB (Task 2) harness is built & tested**
-(`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`; see the RGB run guide below). **Remaining:**
-Biomedical + Finance sweeps → the multi-model RGB N=50 report → demo.
+including the decisive 20× generator test (Pooled Exp A1). **RGB (Task 2) is built, tested & run**
+(`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`) — **6 open-source models scored at N=100**
+across all 4 abilities, with aggregated tables + plots in `results/rgb/` (see the RGB run guide below).
+**Remaining:** Biomedical + Finance sweeps → RGB written analysis (into the report) → demo.
 
 > **Compute (revised 10 Jun 2026):** open-source models run **locally via Ollama** on the dev Mac — **except
 > Chinese models**. The in-process `transformers` path (`type: hf`) remains as a Colab alternative. Pure-Python
@@ -241,16 +242,20 @@ benchmark) and **spread** (std of the gap across configs — how consistent that
   ```bash
   # offline wiring smoke test (no model)
   python scripts/run_rgb_eval.py --backend echo --n 3 --rgb-data-path /path/to/RGB/data
-  # a real run, local & free — repeat for ≥3 models to satisfy the brief
-  python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.2:3b --n 50 --rgb-data-path /path/to/RGB/data
-  python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.1:8b --n 50 --rgb-data-path /path/to/RGB/data
-  python scripts/run_rgb_eval.py --backend ollama --gen-model gemma2:9b   --n 50 --rgb-data-path /path/to/RGB/data
+  # a real run, local & free — one --store/--out per model so they don't collide
+  python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.2:3b --n 100 --rgb-data-path /path/to/RGB/data \
+      --store results/rgb/rgb_answers__llama3.2-3b.jsonl --out results/rgb/rgb_eval__llama3.2-3b.json
+  # ...repeat for llama3.1:8b, mistral, gemma2:9b, etc. (the committed report covers 6 models at N=100)
   # a single ability, or the paid Groq backend (guarded by the $4.50 cap)
   python scripts/run_rgb_eval.py --ability counterfactual --backend ollama --gen-model llama3.1:8b --rgb-data-path /path/to/RGB/data
+  # then aggregate every rgb_answers__*.jsonl into paper-style tables + plots
+  python scripts/compute_rgb_scores.py --answers-dir results/rgb --out results/rgb/rgb_scores.json
+  python scripts/plot_rgb_results.py   --scores results/rgb/rgb_scores.json --out-dir results/rgb/plots
   ```
-  Outputs: per-example answers → `results/rgb/rgb_answers.jsonl` (resume store), aggregated metrics →
-  `results/rgb/rgb_eval_results.json`. Reports Accuracy (noise + integration), Rejection Rate, and
-  Acc / Acc_doc / ED / CR (counterfactual).
+  Outputs: per-model answers → `results/rgb/rgb_answers__<model>.jsonl` (resume store), per-model metrics →
+  `results/rgb/rgb_eval__<model>.json`, and the cross-model roll-up → `results/rgb/rgb_scores.json` +
+  `rgb_scores_tables.txt` + `results/rgb/plots/*.png`. Reports Accuracy (noise + integration), Rejection Rate,
+  and Acc / Acc_doc / ED / CR (counterfactual).
 
 ## Model backends (all open-weight; no Chinese-origin models)
 
