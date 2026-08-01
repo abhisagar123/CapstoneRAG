@@ -45,3 +45,4 @@ ragbench_*.csv
 !results/**/ragbench_matrix*.csv
 !results/ragbench_matrix*.csv
 docs/PROGRESS_PRESENTATION.md
+docs/RGB_CONTEXT.md
