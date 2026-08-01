@@ -1,0 +1,2 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+finance_phaseC_F1.yaml,sac|gte_large|faiss|dense|none|forward|none|grounded_complete|groq,Finance,sac,gte_large,faiss,dense,none,forward,none,grounded_complete,groq,100,100,0.36133134443517934,0.188601614912539,0.64375,0.91,done

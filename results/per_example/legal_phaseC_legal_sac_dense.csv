@@ -1,0 +1,2 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+legal_sac_dense.yaml,sac|gte_large|faiss|dense|none|forward|none|grounded_complete|groq,Legal,sac,gte_large,faiss,dense,none,forward,none,grounded_complete,groq,100,100,0.22221764657463994,0.0964782154885334,0.6064129706000585,0.8,done

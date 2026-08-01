@@ -1,0 +1,2 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+legal_rerank_only.yaml,fixed|minilm|faiss|dense|cross_encoder|reverse|none|grounded|groq,Legal,fixed,minilm,faiss,dense,cross_encoder,reverse,none,grounded,groq,3,3,0.008792562724014337,0.008792562724014337,1.0,1.0,done
