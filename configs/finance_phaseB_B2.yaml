@@ -1,0 +1,17 @@
+# Finance Phase B F-B2 — F-A1 anchor with top_n = 15 (completeness-leaning).
+# Mirror of Legal B2: does throwing more retrieved chunks at the generator
+# raise completeness further, or does noise dilute it? Legal saw completeness
+# rise from 0.606 → 0.700 going top_n=10 → 15 at the cost of relevance
+# (0.222 → 0.157). Finance docs are SHORT (median 382 chars/q) so top_n=15
+# may saturate against the available corpus per question.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 15 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

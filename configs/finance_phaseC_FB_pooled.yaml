@@ -1,0 +1,16 @@
+# Finance Phase C F-CB **pooled** twin — reviewer-concern #1 mitigation.
+# Identical to finance_phaseC_FB.yaml EXCEPT corpus_mode: per_example -> pooled.
+# Tests whether the per_example Pareto winner survives when retrieval has to
+# beat hard distractors from the union of all 99 Finance documents (real
+# needle-in-haystack RAG) instead of each question's own document set.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: pooled }       # vs FB (was per_example)
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 3 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

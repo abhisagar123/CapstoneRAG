@@ -1,0 +1,16 @@
+# Exploratory: R2 + BGE-reranker (without SAC summary prefix)
+# Tests hypothesis: does removing SAC reduce reranker's negative impact on adherence?
+# SAC prepends global context to each chunk, which may confuse cross-encoder on
+# relevance; without the summary, reranker may rank more accurately.
+# R2_rerank - R2 = reranker delta without SAC to isolate reranker behavior.
+domain: Legal
+chunker:   { type: fixed, size: 80, overlap: 0 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: bge_large, top_n: 10 }
+repacker:  { type: reverse }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

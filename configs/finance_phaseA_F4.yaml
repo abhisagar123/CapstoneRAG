@@ -1,0 +1,20 @@
+# Finance Phase A F-A4 — F-A1 with BGE-reranker-large added (top_n=10, reverse
+# repack so the strongest evidence sits next to the question). On Legal R4 the
+# BGE reranker was a wash (no clear lift); on Finance the published evidence
+# is *positive*: Setty et al. (arXiv:2404.07221) report +5pp answer accuracy
+# on FinanceBench from a cross-encoder reranker on top of a hybrid pipeline.
+#
+# F-A4 - F-A1 = the "reranker contribution on Finance with dense retrieval".
+# Expected sign: ≥ 0 lift on Context Relevance (the metric reranking targets);
+# uncertain on Completeness (depends on whether reranker drops relevant chunks).
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: bge_large, top_n: 10 }
+repacker:  { type: reverse }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

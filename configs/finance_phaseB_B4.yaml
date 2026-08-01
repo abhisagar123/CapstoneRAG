@@ -1,0 +1,19 @@
+# Finance Phase B F-B4 — F-A2 (numeric_cot) with top_n = 5.
+# F-A2 was the Phase A non-dominated co-winner (best Relevance + best Adherence).
+# Phase B tests whether the numeric_cot prompt + a tighter top_n closes F-A2's
+# completeness gap vs F-A1 while keeping the +10pp adherence advantage. This
+# is the most plausible production stack for Finance: high adherence + high
+# relevance + reasonable completeness — picked for the F-A2-axis perturbation
+# instead of "no-SAC chunker" because the Phase A signal said the prompt
+# lever is the strongest Finance-specific knob.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 5 }
+repacker:  { type: forward }
+prompt:    { type: numeric_cot }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 512 }
+splitter:  { type: regex }
+seed: 42

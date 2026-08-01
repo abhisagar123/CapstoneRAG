@@ -1,0 +1,16 @@
+# Phase B B1 — R1 minus top_n: 5 instead of 10. Same retriever.k=20, same SAC, same
+# gte_large, same grounded_complete prompt. Tests: does dropping top_n cut the dilution
+# noted in PHASE_A_FINDINGS §3, letting util climb? Or does it cause refusals on
+# multi-clause questions that need more context? B1 - R1 = "top_n contribution".
+# config_id collides with R1 — runs into its own CSV.
+domain: Legal
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 5 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42
