@@ -1,0 +1,268 @@
+{
+  "common_ids": [
+    "finqa_6394",
+    "finqa_6498",
+    "finqa_6524",
+    "finqa_6525",
+    "finqa_6533",
+    "finqa_6630",
+    "finqa_6854",
+    "finqa_6881",
+    "finqa_6965",
+    "finqa_6998",
+    "finqa_7303",
+    "finqa_7315",
+    "finqa_7333",
+    "finqa_test_1018",
+    "finqa_test_1038",
+    "finqa_test_1057",
+    "finqa_test_1170",
+    "finqa_test_213",
+    "finqa_test_353",
+    "finqa_test_411"
+  ],
+  "per_example": {
+    "finqa_6394": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.0,
+      "completeness": 0.0,
+      "adherence": 1.0
+    },
+    "finqa_6498": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6524": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.5,
+      "adherence": 1.0
+    },
+    "finqa_6525": {
+      "relevance": 0.2222222222222222,
+      "utilization": 0.2222222222222222,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6533": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6630": {
+      "relevance": 0.25,
+      "utilization": 0.25,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6854": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6881": {
+      "relevance": 0.25,
+      "utilization": 0.25,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6965": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6998": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_7303": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.6666666666666666,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_7315": {
+      "relevance": 1.0,
+      "utilization": 1.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_7333": {
+      "relevance": 1.0,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.3333333333333333,
+      "adherence": 1.0
+    },
+    "finqa_test_1018": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.5,
+      "adherence": 1.0
+    },
+    "finqa_test_1038": {
+      "relevance": 0.25,
+      "utilization": 0.25,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_test_1057": {
+      "relevance": 0.75,
+      "utilization": 0.75,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_test_1170": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.5,
+      "adherence": 1.0
+    },
+    "finqa_test_213": {
+      "relevance": 1.0,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.3333333333333333,
+      "adherence": 1.0
+    },
+    "finqa_test_353": {
+      "relevance": 1.0,
+      "utilization": 0.25,
+      "completeness": 0.25,
+      "adherence": 1.0
+    },
+    "finqa_test_411": {
+      "relevance": 0.125,
+      "utilization": 0.125,
+      "completeness": 1.0,
+      "adherence": 1.0
+    }
+  },
+  "pooled": {
+    "finqa_6394": {
+      "relevance": 1.0,
+      "utilization": 1.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6498": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6524": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.0,
+      "completeness": 0.0,
+      "adherence": 1.0
+    },
+    "finqa_6525": {
+      "relevance": 0.5833333333333334,
+      "utilization": 0.16666666666666666,
+      "completeness": 0.2857142857142857,
+      "adherence": 1.0
+    },
+    "finqa_6533": {
+      "relevance": 0.0,
+      "utilization": 0.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6630": {
+      "relevance": 0.25,
+      "utilization": 0.25,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6854": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6881": {
+      "relevance": 0.0,
+      "utilization": 0.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6965": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_6998": {
+      "relevance": 0.5,
+      "utilization": 0.0,
+      "completeness": 0.0,
+      "adherence": 1.0
+    },
+    "finqa_7303": {
+      "relevance": 0.25,
+      "utilization": 0.25,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_7315": {
+      "relevance": 1.0,
+      "utilization": 1.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_7333": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.0,
+      "completeness": 0.0,
+      "adherence": 1.0
+    },
+    "finqa_test_1018": {
+      "relevance": 0.2857142857142857,
+      "utilization": 0.14285714285714285,
+      "completeness": 0.5,
+      "adherence": 0.0
+    },
+    "finqa_test_1038": {
+      "relevance": 0.3,
+      "utilization": 0.1,
+      "completeness": 0.3333333333333333,
+      "adherence": 1.0
+    },
+    "finqa_test_1057": {
+      "relevance": 0.3333333333333333,
+      "utilization": 0.3333333333333333,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_test_1170": {
+      "relevance": 0.6,
+      "utilization": 0.2,
+      "completeness": 0.3333333333333333,
+      "adherence": 0.0
+    },
+    "finqa_test_213": {
+      "relevance": 0.0,
+      "utilization": 0.0,
+      "completeness": 1.0,
+      "adherence": 1.0
+    },
+    "finqa_test_353": {
+      "relevance": 0.6666666666666666,
+      "utilization": 0.3333333333333333,
+      "completeness": 0.5,
+      "adherence": 0.0
+    },
+    "finqa_test_411": {
+      "relevance": 0.18181818181818182,
+      "utilization": 0.18181818181818182,
+      "completeness": 1.0,
+      "adherence": 1.0
+    }
+  }
+}
