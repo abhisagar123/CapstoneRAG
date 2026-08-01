@@ -1,0 +1,17 @@
+# Phase A5 — A3 with larger 1024-char chunks. Legal text often phrases a clause
+# across multiple sentences; bigger chunks may keep an obligation + its scope
+# together, lifting Completeness. Cost: each chunk dilutes the dense score, and
+# rerank still keeps top-5, so signal-to-noise per chunk is the question.
+# NOTE: shares stage-types with A3/A6 — must run via a SEPARATE invocation
+# (different --out CSV) to avoid build_grid's (config_id, domain) collision guard.
+domain: Legal
+chunker:   { type: fixed, size: 1024, overlap: 100 }
+embedder:  { type: minilm }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: cross_encoder, top_n: 5 }
+repacker:  { type: reverse }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

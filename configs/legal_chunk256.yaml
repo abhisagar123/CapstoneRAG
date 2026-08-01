@@ -1,0 +1,16 @@
+# Phase A6 — A3 with smaller 256-char chunks. Tighter chunks should boost
+# Context Relevance (each chunk is more topically focused) but may fragment
+# multi-sentence obligations, hurting Completeness. The yes/no decision lives
+# in the relevance↔completeness trade-off seen here.
+# NOTE: shares stage-types with A3/A5 — must run via a SEPARATE invocation.
+domain: Legal
+chunker:   { type: fixed, size: 256, overlap: 25 }
+embedder:  { type: minilm }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: cross_encoder, top_n: 5 }
+repacker:  { type: reverse }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

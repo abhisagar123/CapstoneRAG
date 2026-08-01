@@ -1,0 +1,17 @@
+# Finance Phase B F-B1 — F-A1 anchor with top_n = 5 (precision-leaning).
+# Phase A found F-A1 dominant on Completeness + Utilization (0.734 / 0.205).
+# Power-of-Noise (Cuconasu et al., arXiv:2401.14887) reports optimal k=3-5 on
+# multi-domain RAG, with hard-negative distractors degrading accuracy up to
+# 67% at higher k. F-B1 tests whether the Finance Pareto front shifts down
+# from top_n=10 — expected: relevance ↑ (less noise), completeness ↓.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 5 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

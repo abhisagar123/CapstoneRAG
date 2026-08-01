@@ -1,0 +1,15 @@
+# Phase A8 — A3 with hybrid dense+BM25 retrieval. CUAD questions often contain
+# legal terms-of-art ("indemnification cap", "MFN clause") that BM25 should latch
+# onto verbatim while dense covers paraphrase. Hybrid blends both ranked lists
+# before rerank; tests if lexical signal recovers chunks dense alone misses.
+domain: Legal
+chunker:   { type: fixed, size: 512, overlap: 50 }
+embedder:  { type: minilm }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: hybrid, k: 20 }
+reranker:  { type: cross_encoder, top_n: 5 }
+repacker:  { type: reverse }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

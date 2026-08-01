@@ -1,0 +1,15 @@
+# Phase B B2 — R1 plus top_n: 15 instead of 10. Same retriever.k=20 so the candidate
+# pool is unchanged; just feed more chunks to the generator. Tests: does extra recall
+# at the generator-input boundary improve completeness/relevance, or amplify dilution?
+# B2 - R1 = "more-context contribution". config_id collides with R1.
+domain: Legal
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 15 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

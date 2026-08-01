@@ -1,0 +1,14 @@
+# Finance Phase C F-C1 — "Broad" anchor stack on N=100 (clone of F-A1).
+# Routed to when the question asks for a multi-row summary / trend; top_n=10
+# with grounded_complete keeps completeness high.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 10 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42
