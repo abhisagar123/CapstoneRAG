@@ -1,0 +1,71 @@
+{
+  "config": {
+    "backend": "ollama",
+    "model": "mistral",
+    "n": 100,
+    "passage_num": 5,
+    "noise_rates": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ]
+  },
+  "noise_robustness": {
+    "0.0": {
+      "accuracy": 1.0,
+      "n": 100
+    },
+    "0.2": {
+      "accuracy": 1.0,
+      "n": 100
+    },
+    "0.4": {
+      "accuracy": 1.0,
+      "n": 100
+    },
+    "0.6": {
+      "accuracy": 0.99,
+      "n": 100
+    },
+    "0.8": {
+      "accuracy": 0.96,
+      "n": 100
+    }
+  },
+  "negative_rejection": {
+    "rejection_rate": 0.19,
+    "n": 100
+  },
+  "information_integration": {
+    "0.0": {
+      "accuracy": 0.69,
+      "n": 100
+    },
+    "0.2": {
+      "accuracy": 0.61,
+      "n": 100
+    },
+    "0.4": {
+      "accuracy": 0.52,
+      "n": 100
+    },
+    "0.6": {
+      "accuracy": 0.44,
+      "n": 100
+    },
+    "0.8": {
+      "accuracy": 0.44,
+      "n": 100
+    }
+  },
+  "counterfactual_robustness": {
+    "acc": 0.88,
+    "acc_doc": 0.11,
+    "error_detection_rate": 0.1,
+    "error_correction_rate": 0.6,
+    "n": 100,
+    "detected": 10
+  }
+}
