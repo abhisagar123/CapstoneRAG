@@ -1,0 +1,15 @@
+# Phase A7 — A3 with a semantic chunker (percentile-80 boundary). Chunks now
+# break on sentence-embedding shifts rather than a fixed char count — clauses
+# stay intact, boilerplate gets isolated. Tests whether semantic boundaries
+# help legal text more than fixed-512 does.
+domain: Legal
+chunker:   { type: semantic, breakpoint: percentile, percentile: 80 }
+embedder:  { type: minilm }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: cross_encoder, top_n: 5 }
+repacker:  { type: reverse }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

@@ -1,0 +1,18 @@
+# Phase B B5 — R1 with prompt: grounded (strict-refusal) instead of grounded_complete.
+# The 2026-06-21 smoke at top_n=5 produced all-refusals under grounded; we never
+# re-tested at top_n=10. Hypothesis: top_n was the real lever, not the prompt. If
+# B5 lands at compl >= 0.5 (vs the smoke's 0.33), the smoke's all-refusal pattern
+# was top_n-driven, and the strict-grounded prompt is actually viable at top_n=10
+# (would be useful in a high-adherence-required production setting).
+# config_id DIFFERS from R1 (prompt type changes).
+domain: Legal
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 10 }
+repacker:  { type: forward }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

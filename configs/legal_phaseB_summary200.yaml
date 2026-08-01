@@ -1,0 +1,17 @@
+# Phase B B4 — R1 with summary_chars=200 (larger doc-summary prefix). Pushes harder
+# on Reuter's lever: does more global context per chunk improve completeness, or
+# does the prefix start to crowd out the in-window content (which is fixed at 500
+# chars)? Note: chunk size stays 500, so a 200-char prefix means each chunk is
+# 700 total chars to the generator. B4 - R1 = "summary-grow contribution".
+# config_id collides with R1.
+domain: Legal
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 200 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 10 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

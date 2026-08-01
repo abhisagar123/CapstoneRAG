@@ -1,0 +1,15 @@
+# Phase A3 — adds cross-encoder rerank + reverse repack on top of A2's grounded prompt.
+# Standard "good RAG" baseline: retrieve 20 dense, rerank to top-5, place strongest
+# evidence last (reverse) so it sits next to the question. This is the reference
+# A4/A5/A6/A7/A8 each vary one knob from.
+domain: Legal
+chunker:   { type: fixed, size: 512, overlap: 50 }
+embedder:  { type: minilm }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: cross_encoder, top_n: 5 }
+repacker:  { type: reverse }
+prompt:    { type: grounded }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42

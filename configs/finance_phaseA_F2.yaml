@@ -1,0 +1,26 @@
+# Finance Phase A F-A2 — F-A1 with the numeric_cot prompt swapped in.
+# Targets the Finance-specific lever: FinQA/TatQA answers require arithmetic
+# over numbers extracted from tables and text. grounded_complete (tuned on
+# CUAD legal extraction) does not scaffold *calculation* — the numeric_cot
+# prompt asks the model to identify numbers, show the calculation, then state
+# the final answer on a separate line beginning with "Answer:".
+#
+# Token budget bump: a CoT trace pushes answer length up. We raise
+# max_new_tokens 256 → 512 ONLY on this config so the reasoning trace + final
+# answer aren't truncated — this is the cost of testing the lever cleanly.
+# All other levers identical to F-A1.
+#
+# References: FinQA paper (Chen et al. 2021), Program-of-Thought prompting
+# (Chen et al. 2022), APOLLO (Chen et al. 2023) — CoT scaffold lifts FinQA
+# numerical-reasoning accuracy on every backbone tested.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 10 }
+repacker:  { type: forward }
+prompt:    { type: numeric_cot }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 512 }
+splitter:  { type: regex }
+seed: 42

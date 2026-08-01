@@ -1,0 +1,15 @@
+# Finance Phase C F-C2 — "Numeric" winner on N=100 (clone of F-B4).
+# numeric_cot prompt + top_n=5: best adherence (0.98) and second-best
+# completeness (0.732) at Phase B, with strong relevance (0.394). Routed to
+# for arithmetic/calculation questions where chain-of-thought lifts adherence.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 5 }
+repacker:  { type: forward }
+prompt:    { type: numeric_cot }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 512 }
+splitter:  { type: regex }
+seed: 42

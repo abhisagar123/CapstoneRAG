@@ -1,0 +1,22 @@
+# Finance Phase A F-A1 — Legal R1 baseline, ported to Finance (FinQA + TatQA).
+# Same SAC chunker + gte-large + dense + grounded_complete pattern that won the
+# Legal Pareto front. F-A1 is the anchor; F-A2..F-A4 change ONE thing vs F-A1
+# to isolate the lever's TRACe delta on Finance specifically.
+#
+# Rationale for the choice of anchor: RAGBench Finance docs are short
+# (median ~382 chars/q) so the SAC 500-char window often degenerates to a
+# single chunk-with-summary — Finance becomes the cleanest test of whether
+# the Legal-winning stack is *neutral* on short docs (the null hypothesis) or
+# whether the doc-summary prefix actively helps numerical reasoning by
+# repeating headline numbers next to the question.
+domain: Finance
+chunker:   { type: sac, size: 500, overlap: 0, summary_chars: 150 }
+embedder:  { type: gte_large }
+index:     { type: faiss, corpus_mode: per_example }
+retriever: { type: dense, k: 20 }
+reranker:  { type: none, top_n: 10 }
+repacker:  { type: forward }
+prompt:    { type: grounded_complete }
+generator: { type: ollama, model: llama3.1:8b, max_new_tokens: 256 }
+splitter:  { type: regex }
+seed: 42
