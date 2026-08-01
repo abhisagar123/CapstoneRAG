@@ -23,7 +23,9 @@ def _chunks(texts):
 
 
 def test_registered():
-    assert set(available("prompt")) == {"grounded", "minimal", "grounded_complete", "extractive"}
+    # Core builders that must always be present. Extra strategies (e.g.
+    # grounded_coverage, grounded_fewshot, numeric_cot) are additive and allowed.
+    assert {"grounded", "minimal", "grounded_complete", "extractive"} <= set(available("prompt"))
 
 
 def test_format_chunks_numbered_in_order():
