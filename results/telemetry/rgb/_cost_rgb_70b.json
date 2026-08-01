@@ -1,0 +1,18 @@
+{
+  "gen": {
+    "calls": 272,
+    "cost_usd": 0.087906,
+    "in_tokens": 131175,
+    "out_tokens": 13303
+  },
+  "hard_cap_usd": 4.5,
+  "judge": {
+    "calls": 0,
+    "cost_usd": 0.0,
+    "in_tokens": 0,
+    "out_tokens": 0
+  },
+  "last_update": "2026-07-27T06:02:18+00:00",
+  "since": "2026-07-25T12:51:41+00:00",
+  "total_usd": 0.087906
+}
