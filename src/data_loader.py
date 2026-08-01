@@ -14,6 +14,8 @@ CPU-only, no API key. `datasets` is imported lazily so importing this module is
 cheap and never fails if the heavy library is absent.
 """
 
+from __future__ import annotations
+
 import random
 
 # Single source of truth for the domain→config map (defined in the evaluator).

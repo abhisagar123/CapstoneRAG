@@ -41,6 +41,8 @@ Registered as chunker type "semantic":
     {type: semantic, breakpoint: absolute,   threshold: 0.5}
 """
 
+from __future__ import annotations
+
 import numpy as np
 
 from ..registry import register

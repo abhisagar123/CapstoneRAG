@@ -21,6 +21,8 @@ Assembly notes (why this isn't just "build each stage from config"):
   - Optional stages (reranker/repacker/summarizer) may be None in the config → skipped.
 """
 
+from __future__ import annotations
+
 from .registry import build
 from .retrieval import DenseRetriever, BM25Retriever, HybridRetriever, MMRRetriever
 

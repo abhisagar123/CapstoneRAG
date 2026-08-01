@@ -6,6 +6,8 @@ smarter chunkers are compared against. Empty documents are skipped.
 Registered as chunker type "none":  {type: none}
 """
 
+from __future__ import annotations
+
 from ..registry import register
 from .base import Chunk, resolve_doc_ids
 

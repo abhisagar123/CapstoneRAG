@@ -20,6 +20,8 @@ Robustness (Colab dies mid-sweep):
   so a re-run resumes where it stopped.
 """
 
+from __future__ import annotations
+
 import csv
 import json
 import os

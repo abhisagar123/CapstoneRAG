@@ -42,6 +42,8 @@ token/min + daily, hence the 429 back-off below). The key is read LAZILY so buil
 a config offline (e.g. validation) needs no key; only a real API call does.
 """
 
+from __future__ import annotations
+
 import os
 import threading
 import time

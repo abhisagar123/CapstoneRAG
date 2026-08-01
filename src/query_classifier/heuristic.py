@@ -13,6 +13,8 @@ without touching the pipeline.
 Registered as query_classifier type "heuristic".
 """
 
+from __future__ import annotations
+
 import re
 
 from ..registry import register
