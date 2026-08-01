@@ -14,6 +14,8 @@ Pulled forward from the "wire everything" brick so the mechanism is real and
 demonstrable from the very first component. Matches LLD §7.
 """
 
+from __future__ import annotations
+
 # kind ("chunker") -> name ("fixed") -> class (FixedChunker)
 REGISTRY: dict[str, dict[str, type]] = {}
 

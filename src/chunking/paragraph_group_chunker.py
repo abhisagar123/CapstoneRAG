@@ -18,6 +18,8 @@ simple here — that's a separate strategy file if we want it.)
 Registered as chunker type "pgc":  {type: pgc, paragraphs: 2, overlap: 1}
 """
 
+from __future__ import annotations
+
 import re
 
 from ..registry import register

@@ -11,6 +11,8 @@ Two records + a loader:
   load_config()   read YAML -> PipelineConfig, validating against the registry
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 from .registry import REGISTRY
