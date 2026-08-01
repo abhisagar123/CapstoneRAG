@@ -17,7 +17,7 @@ Design:
 
 ⚠️ Token-budget caveat: a CoT trace pushes answer length up. Pair this prompt
 with `max_new_tokens: 512` (vs the 256 default) so the reasoning trace + final
-answer aren't truncated. The Finance Phase-A YAML F-A2 sets this explicitly.
+answer aren't truncated — set that in the Finance config that wires this prompt in.
 
 Registered as prompt type "numeric_cot".
 """
