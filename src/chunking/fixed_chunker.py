@@ -8,6 +8,8 @@ than `size` yields a single chunk (the whole document).
 Registered as chunker type "fixed":  {type: fixed, size: 512, overlap: 50}
 """
 
+from __future__ import annotations
+
 from ..registry import register
 from .base import Chunk, resolve_doc_ids
 

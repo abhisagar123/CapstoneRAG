@@ -13,6 +13,8 @@ scoring our own pipeline. This mirrors evaluator/validate.py (which validated th
 MATH half); here we validate the JUDGE half. Runs on Colab (needs the model).
 """
 
+from __future__ import annotations
+
 from ..judge.base import scores_from_label
 from .validate import rmse, REPO
 

@@ -19,6 +19,8 @@ HEAVY: imports transformers/torch lazily inside __init__, and is registered only
 via load_generators() — so `import src` never pulls in the ML stack.
 """
 
+from __future__ import annotations
+
 from ..registry import register
 
 DEFAULT_MODEL = "meta-llama/Llama-3.2-3B-Instruct"   # small non-Chinese smoke default; scale via config
