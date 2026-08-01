@@ -266,13 +266,21 @@ def test_groq_judge_posts_chat_schema_and_parses():
 def test_groq_judge_requires_key_lazily():
     # No key at construction is fine (offline config validation builds the object); the
     # clear error fires only when label() actually needs the API.
+    # HERMETIC: the key is resolved as `api_key or os.getenv("GROQ_API_KEY")` at construction,
+    # so clear the env var (a dev may have one exported) and restore it afterwards —
+    # otherwise this asserts the developer's shell, not the code.
     from src.judge.groq_judge import GroqJudge
-    j = GroqJudge(api_key=None)
+    saved = os.environ.pop("GROQ_API_KEY", None)
     try:
-        j.label("q?", KEYED)
-        assert False, "expected RuntimeError when GROQ_API_KEY is missing"
-    except RuntimeError as e:
-        assert "GROQ_API_KEY" in str(e)
+        j = GroqJudge(api_key=None)
+        try:
+            j.label("q?", KEYED)
+            assert False, "expected RuntimeError when GROQ_API_KEY is missing"
+        except RuntimeError as e:
+            assert "GROQ_API_KEY" in str(e)
+    finally:
+        if saved is not None:
+            os.environ["GROQ_API_KEY"] = saved
 
 
 def test_groq_judge_retries_on_malformed_json_with_sampling():

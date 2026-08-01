@@ -13,9 +13,10 @@ then bonus.
 > `llama3.1:8b`). **Phase 2 in progress** — pooled per-domain sweeps complete on **GenKnowledge** +
 > **CustomerSupport** (30+ documented experiments; the headline is that the system is *retrieval-bound* —
 > generation levers up to a 20× generator are NULL) and a **Legal/CUAD** per-example Phase A done;
-> **Biomedical + Finance still to sweep. Phase 3 (RGB) — the evaluation harness is now built & tested**
-> (`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`; deterministic no-judge metrics, validated
-> on a live Ollama run); the **multi-model N=50 results table** and **Phase 4 (Gradio demo + report)** are the
+> **Biomedical + Finance still to sweep. Phase 3 (RGB) — built, tested & run**
+> (`src/rgb.py` + `scripts/run_rgb_eval.py` + `tests/check_rgb.py`; deterministic no-judge metrics) with
+> **7 open-source models scored at N=100** across all 4 abilities (aggregated tables + plots in `results/rgb/`);
+> the **RGB written analysis** (into the report) and **Phase 4 (Gradio demo + report)** are the
 > highest-value remaining gaps. Live findings live in `docs/POOLED_EXPERIMENTS.md`,
 > `docs/EXPERIMENTS.md`, and `docs/legal/PHASE_A_FINDINGS.md`; component/status detail in the README table.
 > Below, `gpt-4o-mini`-as-judge is superseded — the judge is the local open-weight `llama3.1:8b` (see README).
@@ -155,9 +156,10 @@ rag-capstone/
   - [x] Negative Rejection — rejection rate (model emits the exact instructed refusal phrase).
   - [x] Counterfactual Robustness — Acc (closed-book) / Acc_doc / error-detection rate / error-correction rate (correction conditional on detection).
 - [x] Runner supports ≥3 open-source LLMs via one `--gen-model` flag (local Ollama or paid Groq under the $4.50 cap); resumable JSONL store. *Validated end-to-end on a live Ollama run (llama3.2:3b, all 4 abilities).*
-- [ ] **Run the multi-model N=50 sweep** (e.g. `llama3.2:3b`, `llama3.1:8b`, `gemma2:9b`) and **tabulate results per ability per model + short analysis.** ← remaining
+- [x] **Run the multi-model sweep** — **7 open-source models at N=100** (`llama3.2:3b`, `mistral`, `qwen2.5:7b`, `llama3.1:8b`, `gemma2:9b`, `phi4`, `llama3.3:70b`), all 4 abilities. Per-model answers + metrics in `results/rgb/`; cross-model roll-up via `scripts/compute_rgb_scores.py` (→ `rgb_scores.json` + `rgb_scores_tables.txt`) and `scripts/plot_rgb_results.py` (→ `results/rgb/plots/`).
+- [ ] **RGB written analysis** — per-ability commentary rolls into the Phase-4 report. ← remaining
 
-**Deliverable (Review #2):** RGB scores across models + analysis. *(harness done; the cross-model results table is the remaining piece.)*
+**Deliverable (Review #2):** RGB scores across models + analysis. *(harness + 7-model cross-model tables/plots done; the written analysis folds into the report.)*
 
 ---
 
