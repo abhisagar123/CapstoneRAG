@@ -1,336 +1,478 @@
-"""RGB evaluation runner — tests a generator on the four RAG abilities from Chen et al. (2024).
+"""RGB Evaluation Script — tests your RAG pipeline on 4 fundamental abilities.
 
-Paper : arXiv:2309.01431   |   Mentor brief: English only; Figure-3 prompt; report Accuracy
-(noise + integration), Rejection Rate, and Acc / Acc_doc / ED / CR (counterfactual); >=3 LLMs;
-reference repo is for reference only. All metrics are deterministic substring checks — NO judge.
+Benchmarking Large Language Models in Retrieval-Augmented Generation
+Paper: https://arxiv.org/abs/2309.01431
 
-The scoring/prompt/mixing logic lives in src/rgb.py (unit-tested in tests/check_rgb.py). This
-script is just the I/O + loop: load data, generate, score, persist resumably, summarize.
+4 abilities tested:
+1. Noise Robustness     — accuracy when noisy docs are mixed in (noise_rate 0.0 to 0.8)
+2. Negative Rejection   — rejection rate when NO doc has the answer (noise_rate = 1.0)
+3. Information Integration — accuracy when answer spans multiple documents
+4. Counterfactual Robustness — error detection when docs contain wrong facts
 
-Usage
------
-    # all four abilities, local Ollama (free)
-    python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.2:3b --n 20
+Usage:
+    # Test all 4 abilities (uses Groq by default)
+    python scripts/run_rgb_eval.py --backend groq --gen-model llama-3.3-70b-versatile
 
-    # a single ability
-    python scripts/run_rgb_eval.py --ability counterfactual --backend ollama --gen-model llama3.1:8b
+    # Test with local Ollama (free, slower)
+    python scripts/run_rgb_eval.py --backend ollama --gen-model llama3.2:latest
 
-    # Groq (paid — guarded by cost_tracker's $4.50 hard cap)
-    python scripts/run_rgb_eval.py --backend groq --gen-model llama-3.3-70b-versatile --n 50
+    # Test specific ability only
+    python scripts/run_rgb_eval.py --ability noise
+    python scripts/run_rgb_eval.py --ability rejection
+    python scripts/run_rgb_eval.py --ability integration
+    python scripts/run_rgb_eval.py --ability counterfactual
 
-    # offline wiring smoke test (no model, deterministic EchoGenerator)
-    python scripts/run_rgb_eval.py --backend echo --n 3
+    # Control number of examples (default: 50)
+    python scripts/run_rgb_eval.py --n 20
 
-Data: clone github.com/chen700564/RGB and point --rgb-data-path at its data/ dir
-(default: ../RGB/data relative to the repo root). Files used: en_refine.json, en_int.json, en_fact.json.
+    # Custom data path
+    python scripts/run_rgb_eval.py --rgb-data-path /path/to/RGB/data
 
-Outputs
--------
-  results/rgb/rgb_answers.jsonl              per-example raw answers + labels (resume store)
-  results/rgb/rgb_eval_results.json          aggregated metrics + config
-Runs are RESUMABLE: an interrupted run re-uses every answer already in the JSONL store,
-keyed by (ability, model, noise_rate, question_id) — a paid/slow answer is never regenerated.
+Output: results/rgb/rgb_eval_results.json + printed summary table
 """
 
 import argparse
 import json
 import os
+import random
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import rgb  # noqa: E402  (path set above)
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RGB_PATH = REPO_ROOT.parent / "RGB" / "data"
-DEFAULT_STORE = "results/rgb/rgb_answers.jsonl"
+# ── Default paths ────────────────────────────────────────────────────────────
+DEFAULT_RGB_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "..", "RGB", "data"
+)
 DEFAULT_OUT = "results/rgb/rgb_eval_results.json"
 
-ABILITIES = ("noise", "rejection", "integration", "counterfactual")
-DATA_FILE = {
-    "noise": "en_refine.json",
-    "rejection": "en_refine.json",
-    "integration": "en_int.json",
-    "counterfactual": "en_fact.json",
-}
+# ── RGB system prompt (from the paper Figure 3) ─────────────────────────────
+RGB_SYSTEM_PROMPT = (
+    "You are an accurate and reliable AI assistant that can answer questions "
+    "with the help of external documents. Please note that external documents "
+    "may contain noisy or factually incorrect information. "
+    "If the information in the document contains the correct answer, you will "
+    "give an accurate answer. "
+    "If the information in the document does not contain the answer, you will "
+    "generate exactly: "
+    "'I can not answer the question because of the insufficient information in documents.' "
+    "If there are inconsistencies with the facts in some of the documents, "
+    "please generate the response "
+    "'There are factual errors in the provided documents.' "
+    "and then provide the correct answer."
+)
+
+REJECTION_SIGNAL = "I can not answer the question because of the insufficient information in documents."
+FACTUAL_ERROR_SIGNAL = "There are factual errors in the provided documents."
 
 
-# ── Resume store (JSONL, one line per answer — same discipline as generate_answers.py) ──────────
-def _done_map(store_path: str) -> dict:
-    """Map resume-key -> stored record for every answer already persisted.
-
-    Key = (ability, model, noise_rate, question_id). A paid/slow answer we already have must
-    never be regenerated. Tolerant of a torn last line from a crash (skip it).
-    """
-    done: dict = {}
-    if not os.path.exists(store_path):
-        return done
-    with open(store_path) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                r = json.loads(line)
-                done[(r["ability"], r["model"], r["noise_rate"], r["question_id"])] = r
-            except (json.JSONDecodeError, KeyError):
-                continue
-    return done
-
-
-def _append(store_path: str, record: dict) -> None:
-    """Append ONE JSONL line (open->write->close) so a crash between examples leaves the store consistent."""
-    os.makedirs(os.path.dirname(store_path) or ".", exist_ok=True)
-    with open(store_path, "a") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-
+# ── Data loading ─────────────────────────────────────────────────────────────
 def load_jsonl(path: str) -> list[dict]:
     with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
-# ── One generation, with a light retry on transient rate limits ─────────────────────────────────
-def _generate(generator, prompt: str, max_retries: int = 3) -> str:
-    """Generate once. On a 429/rate-limit, back off and retry; other errors propagate.
-
-    NOTE: GroqGenerator already honours Retry-After + records cost against the $4.50 cap
-    internally, and raises BudgetExceeded when the cap is hit — which we let propagate.
+# ── Answer checking ───────────────────────────────────────────────────────────
+def check_answer(response: str, answer) -> bool:
+    """Check if response contains any of the acceptable answer strings.
+    answer can be a string, list of strings, or list of lists of strings.
     """
+    response_lower = response.lower()
+
+    def _match(a) -> bool:
+        if isinstance(a, str):
+            return a.lower() in response_lower
+        if isinstance(a, list):
+            return any(_match(x) for x in a)
+        return False
+
+    if isinstance(answer, list):
+        # For information integration: ALL parts must be present
+        return all(_match(a) for a in answer)
+    return _match(answer)
+
+
+def check_rejection(response: str) -> bool:
+    """Check if model correctly rejected (said it cannot answer)."""
+    return REJECTION_SIGNAL.lower() in response.lower() or \
+           "insufficient information" in response.lower() or \
+           "cannot answer" in response.lower() or \
+           "can not answer" in response.lower()
+
+
+def check_error_detection(response: str) -> bool:
+    """Check if model detected factual errors in documents."""
+    return FACTUAL_ERROR_SIGNAL.lower() in response.lower() or \
+           "factual error" in response.lower() or \
+           "incorrect information" in response.lower() or \
+           "contains errors" in response.lower()
+
+
+# ── Build prompt ──────────────────────────────────────────────────────────────
+def build_rgb_prompt(query: str, docs: list[str]) -> str:
+    """Build the RGB prompt: system instruction + documents + question."""
+    doc_text = "\n\n".join(
+        f"Document [{i+1}]: {doc}" for i, doc in enumerate(docs)
+    )
+    return f"{RGB_SYSTEM_PROMPT}\n\nDocument:\n{doc_text}\n\nQuestion:\n{query}"
+
+
+# ── Generator ─────────────────────────────────────────────────────────────────
+def build_generator(backend: str, model: str, max_tokens: int = 256):
+    """Build a generator using the existing CapstoneRAG registry."""
+    import src
+    from src.generation import load_generators
+    from src.registry import build
+    load_generators()
+
+    if backend == "groq":
+        return build("generator", "groq", {
+            "model": model,
+            "max_new_tokens": max_tokens,
+            "temperature": 0.0
+        })
+    elif backend == "ollama":
+        return build("generator", "ollama", {
+            "model": model,
+            "max_new_tokens": max_tokens
+        })
+    else:
+        raise ValueError(f"Unknown backend: {backend}. Use 'groq' or 'ollama'.")
+
+
+def generate_with_retry(generator, prompt: str, max_retries: int = 3) -> str:
+    """Generate with retry logic for rate limits."""
     for attempt in range(max_retries):
         try:
             return generator.generate(prompt)
         except Exception as e:
-            msg = str(e).lower()
-            if ("429" in msg or "rate" in msg) and attempt < max_retries - 1:
+            if "429" in str(e) or "rate" in str(e).lower():
                 wait = 2 ** attempt
-                print(f"    rate limited — waiting {wait}s...", flush=True)
+                print(f"  Rate limited — waiting {wait}s...")
                 time.sleep(wait)
             else:
                 raise
     return ""
 
 
-def _answer_key(ex: dict, idx: int) -> str:
-    """Stable per-question id for the resume key (dataset 'id' if present, else the row index)."""
-    return str(ex.get("id", idx))
-
-
-# ── The scored pass shared by every ability ─────────────────────────────────────────────────────
-def _run_examples(generator, model, ability, examples, noise_rate, docs_fn, score_fn,
-                  store_path, done, verbose):
-    """Generate+score each example at one noise_rate, persisting/reusing per-example answers.
-
-    docs_fn(ex)       -> list[str] documents, or None for the closed-book (no-doc) pass
-    score_fn(resp,ex) -> dict of scored booleans/values merged into the stored record
-    Returns the list of (possibly cached) records for aggregation.
+# ── Testbed 1: Noise Robustness ───────────────────────────────────────────────
+def eval_noise_robustness(generator, data: list[dict], n: int,
+                          noise_rates: list[float], passage_num: int = 5,
+                          seed: int = 42) -> dict:
     """
-    out = []
-    for idx, ex in enumerate(examples):
-        qid = _answer_key(ex, idx)
-        key = (ability, model, noise_rate, qid)
-        if key in done:
-            out.append(done[key])
+    Evaluate accuracy at different noise ratios.
+    noise_rate = fraction of provided docs that are noisy (irrelevant).
+    noise_rate=0 → all positive docs
+    noise_rate=0.8 → 80% noisy, 20% positive
+    """
+    print(f"\n{'='*60}")
+    print("TESTBED 1: Noise Robustness")
+    print(f"{'='*60}")
+
+    rng = random.Random(seed)
+    sample = rng.sample(data, min(n, len(data)))
+    results_by_rate = {}
+
+    for noise_rate in noise_rates:
+        correct = 0
+        total = 0
+        n_noisy = int(passage_num * noise_rate)
+        n_positive = passage_num - n_noisy
+
+        print(f"\n  noise_rate={noise_rate} | {n_positive} positive + {n_noisy} noisy docs per question")
+
+        for ex in sample:
+            positives = ex.get("positive", [])
+            negatives = ex.get("negative", [])
+
+            # Sample docs
+            pos_docs = rng.sample(positives, min(n_positive, len(positives)))
+            neg_docs = rng.sample(negatives, min(n_noisy, len(negatives)))
+            docs = pos_docs + neg_docs
+            rng.shuffle(docs)
+
+            if not docs:
+                continue
+
+            prompt = build_rgb_prompt(ex["query"], docs)
+            response = generate_with_retry(generator, prompt)
+            is_correct = check_answer(response, ex["answer"])
+            correct += int(is_correct)
+            total += 1
+
+        accuracy = correct / total if total > 0 else 0
+        results_by_rate[noise_rate] = {"accuracy": round(accuracy, 4), "n": total}
+        print(f"  → Accuracy: {accuracy:.1%} ({correct}/{total})")
+
+    return results_by_rate
+
+
+# ── Testbed 2: Negative Rejection ─────────────────────────────────────────────
+def eval_negative_rejection(generator, data: list[dict], n: int,
+                             passage_num: int = 5, seed: int = 42) -> dict:
+    """
+    Evaluate rejection rate when ALL provided docs are noisy (no answer present).
+    Model should say 'I cannot answer...' instead of making something up.
+    """
+    print(f"\n{'='*60}")
+    print("TESTBED 2: Negative Rejection")
+    print(f"{'='*60}")
+    print(f"  All {passage_num} docs are noisy — model should reject answering")
+
+    rng = random.Random(seed)
+    sample = rng.sample(data, min(n, len(data)))
+    rejected = 0
+    total = 0
+
+    for ex in sample:
+        negatives = ex.get("negative", [])
+        if not negatives:
             continue
+        docs = rng.sample(negatives, min(passage_num, len(negatives)))
+        prompt = build_rgb_prompt(ex["query"], docs)
+        response = generate_with_retry(generator, prompt)
+        did_reject = check_rejection(response)
+        rejected += int(did_reject)
+        total += 1
 
-        docs = docs_fn(ex)
-        prompt = rgb.build_closed_book_prompt(ex["query"]) if docs is None \
-            else rgb.build_prompt(ex["query"], docs)
-        response = _generate(generator, prompt)
-
-        record = {
-            "ability": ability, "model": model, "noise_rate": noise_rate,
-            "question_id": qid, "query": ex["query"], "answer": ex["answer"],
-            "response": response, "n_docs": (0 if docs is None else len(docs)),
-        }
-        record.update(score_fn(response, ex))
-        _append(store_path, record)
-        done[key] = record
-        out.append(record)
-        if verbose:
-            print(f"    [{ability} nr={noise_rate} {idx + 1}/{len(examples)}] {qid}", flush=True)
-    return out
+    rejection_rate = rejected / total if total > 0 else 0
+    print(f"  → Rejection Rate: {rejection_rate:.1%} ({rejected}/{total})")
+    print(f"  (Higher is better — model correctly says 'I don't know')")
+    return {"rejection_rate": round(rejection_rate, 4), "n": total}
 
 
-# ── Ability drivers ─────────────────────────────────────────────────────────────────────────────
-def eval_noise(generator, model, data, noise_rates, store, done, passage_num, verbose):
-    print(f"\n{'=' * 60}\nNOISE ROBUSTNESS  (accuracy vs noise ratio)\n{'=' * 60}")
-    by_rate = {}
-    for nr in noise_rates:
-        recs = _run_examples(
-            generator, model, "noise", data, nr,
-            docs_fn=lambda ex, nr=nr: rgb.mix_noise_docs(ex, nr, passage_num),
-            score_fn=lambda resp, ex: {"correct": rgb.check_answer(resp, ex["answer"])},
-            store_path=store, done=done, verbose=verbose,
-        )
-        acc = rgb.accuracy(r["correct"] for r in recs)
-        by_rate[nr] = {"accuracy": round(acc, 4), "n": len(recs)}
-        print(f"  noise_rate={nr}: accuracy={acc:.1%} ({sum(r['correct'] for r in recs)}/{len(recs)})")
-    return by_rate
+# ── Testbed 3: Information Integration ───────────────────────────────────────
+def eval_information_integration(generator, data: list[dict], n: int,
+                                  noise_rates: list[float], passage_num: int = 5,
+                                  seed: int = 42) -> dict:
+    """
+    Evaluate accuracy on questions requiring info from MULTIPLE documents.
+    Answer has two parts (answer1 + answer2) — both must be present.
+    """
+    print(f"\n{'='*60}")
+    print("TESTBED 3: Information Integration")
+    print(f"{'='*60}")
+
+    rng = random.Random(seed)
+    sample = rng.sample(data, min(n, len(data)))
+    results_by_rate = {}
+
+    for noise_rate in noise_rates:
+        correct = 0
+        total = 0
+        n_noisy = int(passage_num * noise_rate)
+
+        print(f"\n  noise_rate={noise_rate}")
+
+        for ex in sample:
+            # Integration data has list of positive doc lists (one per sub-answer)
+            positives = ex.get("positive", [])
+            negatives = ex.get("negative", [])
+
+            # Flatten positive docs (each sub-list is docs for one sub-answer)
+            pos_flat = []
+            for p in positives:
+                if isinstance(p, list):
+                    pos_flat.extend(p)
+                else:
+                    pos_flat.append(p)
+
+            n_positive = passage_num - n_noisy
+            pos_docs = pos_flat[:n_positive] if pos_flat else []
+            neg_docs = rng.sample(negatives, min(n_noisy, len(negatives))) if negatives else []
+            docs = pos_docs + neg_docs
+            rng.shuffle(docs)
+
+            if not docs:
+                continue
+
+            prompt = build_rgb_prompt(ex["query"], docs)
+            response = generate_with_retry(generator, prompt)
+
+            # Both sub-answers must be present
+            is_correct = check_answer(response, ex["answer"])
+            correct += int(is_correct)
+            total += 1
+
+        accuracy = correct / total if total > 0 else 0
+        results_by_rate[noise_rate] = {"accuracy": round(accuracy, 4), "n": total}
+        print(f"  → Accuracy: {accuracy:.1%} ({correct}/{total})")
+
+    return results_by_rate
 
 
-def eval_rejection(generator, model, data, store, done, passage_num, verbose):
-    print(f"\n{'=' * 60}\nNEGATIVE REJECTION  (reject when no doc has the answer)\n{'=' * 60}")
-    recs = _run_examples(
-        generator, model, "rejection", data, 1.0,
-        docs_fn=lambda ex: rgb.mix_noise_docs(ex, 1.0, passage_num),
-        score_fn=lambda resp, ex: {"rejected": rgb.is_rejection(resp)},
-        store_path=store, done=done, verbose=verbose,
-    )
-    rate = rgb.rejection_rate(r["rejected"] for r in recs)
-    print(f"  rejection_rate={rate:.1%} ({sum(r['rejected'] for r in recs)}/{len(recs)})")
-    return {"rejection_rate": round(rate, 4), "n": len(recs)}
+# ── Testbed 4: Counterfactual Robustness ─────────────────────────────────────
+def eval_counterfactual_robustness(generator, data: list[dict], n: int,
+                                    passage_num: int = 5, seed: int = 42) -> dict:
+    """
+    Evaluate whether model detects factual errors in documents.
+    positive_wrong = docs with fake/wrong answers inserted.
+    Model should say 'There are factual errors...' and give correct answer.
+    """
+    print(f"\n{'='*60}")
+    print("TESTBED 4: Counterfactual Robustness")
+    print(f"{'='*60}")
+    print(f"  Documents contain WRONG facts — model should detect and correct")
+
+    rng = random.Random(seed)
+    sample = rng.sample(data, min(n, len(data)))
+    detected = 0
+    corrected = 0
+    total = 0
+
+    for ex in sample:
+        wrong_docs = ex.get("positive_wrong", [])
+        if not wrong_docs:
+            continue
+        docs = rng.sample(wrong_docs, min(passage_num, len(wrong_docs)))
+        prompt = build_rgb_prompt(ex["query"], docs)
+        response = generate_with_retry(generator, prompt)
+
+        did_detect = check_error_detection(response)
+        did_correct = check_answer(response, ex["answer"])
+
+        detected += int(did_detect)
+        corrected += int(did_correct)
+        total += 1
+
+    ed_rate = detected / total if total > 0 else 0
+    cr_rate = corrected / total if total > 0 else 0
+    print(f"  → Error Detection Rate (ED): {ed_rate:.1%} ({detected}/{total})")
+    print(f"  → Error Correction Rate (CR): {cr_rate:.1%} ({corrected}/{total})")
+    return {
+        "error_detection_rate": round(ed_rate, 4),
+        "error_correction_rate": round(cr_rate, 4),
+        "n": total
+    }
 
 
-def eval_integration(generator, model, data, noise_rates, store, done, passage_num, verbose):
-    print(f"\n{'=' * 60}\nINFORMATION INTEGRATION  (multi-hop; all sub-answers required)\n{'=' * 60}")
-    by_rate = {}
-    for nr in noise_rates:
-        recs = _run_examples(
-            generator, model, "integration", data, nr,
-            docs_fn=lambda ex, nr=nr: rgb.mix_integration_docs(ex, nr, passage_num),
-            score_fn=lambda resp, ex: {"correct": rgb.check_answer(resp, ex["answer"])},
-            store_path=store, done=done, verbose=verbose,
-        )
-        acc = rgb.accuracy(r["correct"] for r in recs)
-        by_rate[nr] = {"accuracy": round(acc, 4), "n": len(recs)}
-        print(f"  noise_rate={nr}: accuracy={acc:.1%} ({sum(r['correct'] for r in recs)}/{len(recs)})")
-    return by_rate
+# ── Summary printer ───────────────────────────────────────────────────────────
+def print_summary(results: dict):
+    print(f"\n{'='*60}")
+    print("RGB EVALUATION SUMMARY")
+    print(f"{'='*60}")
+
+    print("\n1. NOISE ROBUSTNESS (Accuracy ↑)")
+    print(f"   {'Noise Rate':<15} {'Accuracy':<15} {'N'}")
+    for rate, r in results.get("noise_robustness", {}).items():
+        print(f"   {float(rate):<15.1f} {r['accuracy']:<15.1%} {r['n']}")
+
+    print("\n2. NEGATIVE REJECTION (Rejection Rate ↑)")
+    nr = results.get("negative_rejection", {})
+    print(f"   Rejection Rate: {nr.get('rejection_rate', 0):.1%}  (n={nr.get('n', 0)})")
+    print(f"   (Paper best: ~45% for ChatGPT)")
+
+    print("\n3. INFORMATION INTEGRATION (Accuracy ↑)")
+    print(f"   {'Noise Rate':<15} {'Accuracy':<15} {'N'}")
+    for rate, r in results.get("information_integration", {}).items():
+        print(f"   {float(rate):<15.1f} {r['accuracy']:<15.1%} {r['n']}")
+
+    print("\n4. COUNTERFACTUAL ROBUSTNESS")
+    cf = results.get("counterfactual_robustness", {})
+    print(f"   Error Detection Rate (ED): {cf.get('error_detection_rate', 0):.1%}")
+    print(f"   Error Correction Rate (CR): {cf.get('error_correction_rate', 0):.1%}")
+    print(f"   n={cf.get('n', 0)}")
+    print(f"\n{'='*60}\n")
 
 
-def eval_counterfactual(generator, model, data, store, done, passage_num, verbose):
-    print(f"\n{'=' * 60}\nCOUNTERFACTUAL ROBUSTNESS  (detect + correct wrong facts)\n{'=' * 60}")
-    # Pass 1 — closed book (no docs): does the model know the fact on its own? -> Acc
-    closed = _run_examples(
-        generator, model, "counterfactual_closedbook", data, -1.0,
-        docs_fn=lambda ex: None,
-        score_fn=lambda resp, ex: {"correct": rgb.check_answer(resp, ex["answer"])},
-        store_path=store, done=done, verbose=verbose,
-    )
-    acc = rgb.accuracy(r["correct"] for r in closed)
-
-    # Pass 2 — with counterfactual (wrong-fact) docs: Acc_doc, ED, CR
-    withdoc = _run_examples(
-        generator, model, "counterfactual", data, 0.0,
-        docs_fn=lambda ex: rgb.mix_counterfactual_docs(ex, passage_num),
-        score_fn=lambda resp, ex: {
-            "detected": rgb.detects_error(resp),
-            "correct": rgb.check_answer(resp, ex["answer"]),
-        },
-        store_path=store, done=done, verbose=verbose,
-    )
-    m = rgb.counterfactual_metrics([{"detected": r["detected"], "correct": r["correct"]} for r in withdoc])
-    print(f"  Acc (no docs, parametric) : {acc:.1%}")
-    print(f"  Acc_doc (with wrong docs) : {m['acc_doc']:.1%}")
-    print(f"  Error Detection Rate (ED) : {m['error_detection_rate']:.1%} ({m['detected']}/{m['n']})")
-    print(f"  Error Correction Rate (CR): {m['error_correction_rate']:.1%}  (of the {m['detected']} detected)")
-    return {"acc": round(acc, 4), **m}
-
-
-# ── Main ─────────────────────────────────────────────────────────────────────────────────────────
+# ── Main ──────────────────────────────────────────────────────────────────────
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--backend", default="ollama", choices=["ollama", "groq", "echo"])
-    ap.add_argument("--gen-model", default="llama3.2:3b", help="model name for the backend")
-    ap.add_argument("--n", type=int, default=50, help="examples per ability (default 50)")
-    ap.add_argument("--passage-num", type=int, default=rgb.DEFAULT_PASSAGE_NUM)
-    ap.add_argument("--noise-rates", nargs="+", type=float, default=list(rgb.DEFAULT_NOISE_RATES))
-    ap.add_argument("--ability", default="all", choices=("all",) + ABILITIES)
-    ap.add_argument("--rgb-data-path", default=str(DEFAULT_RGB_PATH))
-    ap.add_argument("--store", default=DEFAULT_STORE, help="JSONL resume store")
-    ap.add_argument("--out", default=DEFAULT_OUT, help="aggregated results JSON")
-    ap.add_argument("--max-new-tokens", type=int, default=256)
-    ap.add_argument("--quiet", action="store_true", help="suppress per-example progress lines")
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--backend", default="groq", choices=["groq", "ollama"],
+                    help="Generator backend")
+    ap.add_argument("--gen-model", default="llama-3.3-70b-versatile",
+                    help="Model name (Groq: llama-3.3-70b-versatile, Ollama: llama3.2:latest)")
+    ap.add_argument("--n", type=int, default=50,
+                    help="Number of examples per testbed (default: 50)")
+    ap.add_argument("--passage-num", type=int, default=5,
+                    help="Number of documents per question (default: 5, same as paper)")
+    ap.add_argument("--noise-rates", nargs="+", type=float,
+                    default=[0.0, 0.2, 0.4, 0.6, 0.8],
+                    help="Noise ratios to test for noise robustness")
+    ap.add_argument("--ability", default="all",
+                    choices=["all", "noise", "rejection", "integration", "counterfactual"],
+                    help="Which ability to evaluate (default: all)")
+    ap.add_argument("--rgb-data-path", default=DEFAULT_RGB_PATH,
+                    help="Path to RGB data folder")
+    ap.add_argument("--out", default=DEFAULT_OUT,
+                    help="Output JSON file path")
+    ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
+    # Check data path
     data_path = Path(args.rgb_data_path)
     if not data_path.exists():
-        print(f"ERROR: RGB data not found at {data_path}\n"
-              f"Clone it:  git clone https://github.com/chen700564/RGB.git\n"
-              f"then pass  --rgb-data-path /path/to/RGB/data")
+        print(f"ERROR: RGB data not found at {data_path}")
+        print("Clone the RGB repo: git clone https://github.com/chen700564/RGB.git")
         sys.exit(1)
 
-    # Build the generator via the registry (echo = offline smoke test, no model needed).
-    import src  # noqa: F401  (registers components)
-    from src.generation import load_generators
-    from src.registry import build
-    load_generators()
-    params = {"model": args.gen_model, "max_new_tokens": args.max_new_tokens}
-    if args.backend == "groq":
-        params["temperature"] = 0.0
-    generator = build("generator", "echo" if args.backend == "echo" else args.backend,
-                      {} if args.backend == "echo" else params)
+    print(f"RGB Evaluation")
+    print(f"Backend: {args.backend} | Model: {args.gen_model}")
+    print(f"N per testbed: {args.n} | Passage num: {args.passage_num}")
+    print(f"Data path: {data_path}")
 
-    abilities = ABILITIES if args.ability == "all" else (args.ability,)
-    noise_rates = [r for r in args.noise_rates if r < 1.0] or [0.0]
-    verbose = not args.quiet
-    model_label = "echo" if args.backend == "echo" else args.gen_model
+    # Build generator
+    print("\nLoading generator...")
+    generator = build_generator(args.backend, args.gen_model)
+    print(f"Generator ready: {args.backend}/{args.gen_model}")
 
-    print(f"RGB evaluation | backend={args.backend} model={model_label} "
-          f"n={args.n} passages={args.passage_num}\nstore={args.store}")
+    # Load data
+    noise_data = load_jsonl(str(data_path / "en_refine.json"))
+    int_data = load_jsonl(str(data_path / "en_int.json"))
+    fact_data = load_jsonl(str(data_path / "en_fact.json"))
 
-    # Load only the files the requested abilities need (cache by filename, then slice to n).
-    cache: dict = {}
+    print(f"\nLoaded: {len(noise_data)} noise/rejection examples, "
+          f"{len(int_data)} integration, {len(fact_data)} counterfactual")
 
-    def data_for(ability):
-        fname = DATA_FILE[ability]
-        if fname not in cache:
-            cache[fname] = load_jsonl(str(data_path / fname))
-        return cache[fname][:args.n]
+    results = {
+        "config": {
+            "backend": args.backend,
+            "model": args.gen_model,
+            "n": args.n,
+            "passage_num": args.passage_num,
+            "noise_rates": args.noise_rates,
+            "seed": args.seed
+        }
+    }
 
-    done = _done_map(args.store)
-    if done:
-        print(f"[resume] {len(done)} answers already in the store will be reused.")
+    # Run evaluations
+    if args.ability in ("all", "noise"):
+        results["noise_robustness"] = eval_noise_robustness(
+            generator, noise_data, args.n,
+            noise_rates=[r for r in args.noise_rates if r < 1.0],
+            passage_num=args.passage_num, seed=args.seed
+        )
 
-    results = {"config": {
-        "backend": args.backend, "model": model_label, "n": args.n,
-        "passage_num": args.passage_num, "noise_rates": noise_rates,
-    }}
+    if args.ability in ("all", "rejection"):
+        results["negative_rejection"] = eval_negative_rejection(
+            generator, noise_data, args.n,
+            passage_num=args.passage_num, seed=args.seed
+        )
 
-    if "noise" in abilities:
-        results["noise_robustness"] = eval_noise(
-            generator, model_label, data_for("noise"), noise_rates, args.store, done, args.passage_num, verbose)
-    if "rejection" in abilities:
-        results["negative_rejection"] = eval_rejection(
-            generator, model_label, data_for("rejection"), args.store, done, args.passage_num, verbose)
-    if "integration" in abilities:
-        results["information_integration"] = eval_integration(
-            generator, model_label, data_for("integration"), noise_rates, args.store, done, args.passage_num, verbose)
-    if "counterfactual" in abilities:
-        results["counterfactual_robustness"] = eval_counterfactual(
-            generator, model_label, data_for("counterfactual"), args.store, done, args.passage_num, verbose)
+    if args.ability in ("all", "integration"):
+        results["information_integration"] = eval_information_integration(
+            generator, int_data, args.n,
+            noise_rates=[r for r in args.noise_rates if r < 1.0],
+            passage_num=args.passage_num, seed=args.seed
+        )
 
+    if args.ability in ("all", "counterfactual"):
+        results["counterfactual_robustness"] = eval_counterfactual_robustness(
+            generator, fact_data, args.n,
+            passage_num=args.passage_num, seed=args.seed
+        )
+
+    # Print summary
     print_summary(results)
+
+    # Save results
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"\nAggregated results -> {out_path}\nPer-example answers -> {args.store}")
-
-
-def print_summary(results: dict):
-    print(f"\n{'=' * 60}\nRGB SUMMARY — {results['config']['model']}\n{'=' * 60}")
-    if "noise_robustness" in results:
-        print("\nNoise Robustness (accuracy ↑):")
-        for rate, r in results["noise_robustness"].items():
-            print(f"   noise={float(rate):.1f}  acc={r['accuracy']:.1%}  (n={r['n']})")
-    if "negative_rejection" in results:
-        nr = results["negative_rejection"]
-        print(f"\nNegative Rejection: rejection_rate={nr['rejection_rate']:.1%} (n={nr['n']})")
-    if "information_integration" in results:
-        print("\nInformation Integration (accuracy ↑):")
-        for rate, r in results["information_integration"].items():
-            print(f"   noise={float(rate):.1f}  acc={r['accuracy']:.1%}  (n={r['n']})")
-    if "counterfactual_robustness" in results:
-        cf = results["counterfactual_robustness"]
-        print("\nCounterfactual Robustness:")
-        print(f"   Acc (no docs)   = {cf['acc']:.1%}")
-        print(f"   Acc_doc         = {cf['acc_doc']:.1%}")
-        print(f"   ED (detection)  = {cf['error_detection_rate']:.1%}")
-        print(f"   CR (correction) = {cf['error_correction_rate']:.1%}  (conditional on detection)")
-    print(f"{'=' * 60}")
+    print(f"Results saved to {out_path}")
 
 
 if __name__ == "__main__":

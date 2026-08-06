@@ -1,0 +1,38 @@
+{
+  "config": {
+    "backend": "ollama",
+    "model": "llama3.1:8b",
+    "n": 5,
+    "passage_num": 5,
+    "noise_rates": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "seed": 42
+  },
+  "noise_robustness": {
+    "0.0": {
+      "accuracy": 1.0,
+      "n": 5
+    },
+    "0.2": {
+      "accuracy": 1.0,
+      "n": 5
+    },
+    "0.4": {
+      "accuracy": 1.0,
+      "n": 5
+    },
+    "0.6": {
+      "accuracy": 1.0,
+      "n": 5
+    },
+    "0.8": {
+      "accuracy": 1.0,
+      "n": 5
+    }
+  }
+}
