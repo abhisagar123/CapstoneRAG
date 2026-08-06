@@ -1,0 +1,5 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+finance_phaseA_F1.yaml,sac|gte_large|faiss|dense|none|forward|none|grounded_complete|groq,Finance,sac,gte_large,faiss,dense,none,forward,none,grounded_complete,groq,50,50,0.3206171662098457,0.20511765778414134,0.7340000000000001,0.88,done
+finance_phaseA_F2.yaml,sac|gte_large|faiss|dense|none|forward|none|numeric_cot|groq,Finance,sac,gte_large,faiss,dense,none,forward,none,numeric_cot,groq,50,50,0.3632409415933335,0.18174586291234646,0.6684578754578755,0.98,done
+finance_phaseA_F3.yaml,sac|gte_large|faiss|hybrid|none|forward|none|grounded_complete|groq,Finance,sac,gte_large,faiss,hybrid,none,forward,none,grounded_complete,groq,50,50,0.3537216546210354,0.1924522843284453,0.664,0.88,done
+finance_phaseA_F4.yaml,sac|gte_large|faiss|dense|bge_large|reverse|none|grounded_complete|groq,Finance,sac,gte_large,faiss,dense,bge_large,reverse,none,grounded_complete,groq,50,50,0.3321070718411276,0.18586689194305295,0.6598658008658009,0.94,done

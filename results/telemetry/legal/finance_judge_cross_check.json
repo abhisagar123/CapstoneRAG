@@ -1,0 +1,272 @@
+[
+  {
+    "id": "finqa_test_213",
+    "question": "How many years did the amount of Machinery and equipment exceed $200,000 thousand?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 1.0,
+        "utilization": 0.3333333333333333,
+        "completeness": 0.3333333333333333,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6533",
+    "question": "what was the percentage increase in the port call costs included from 2011 to 2012",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6525",
+    "question": "what was the percent of the change in the hqla in the q4 and q3 of 2015",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.2222222222222222,
+        "completeness": 0.3333333333333333,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.2222222222222222,
+        "utilization": 0.2222222222222222,
+        "completeness": 1.0,
+        "adherence": false
+      }
+    }
+  },
+  {
+    "id": "finqa_6498",
+    "question": "at the end of 2016 , what was the average number of berths per ship in the global cruise fleet?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6524",
+    "question": "what is the roi of an investment in ball corporation from 2007 to 2012?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.3333333333333333,
+        "completeness": 0.5,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 1.0,
+        "utilization": 1.0,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6630",
+    "question": "what is the total net revenues in the consolidated statements of earnings in 2016?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.25,
+        "utilization": 0.25,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.25,
+        "utilization": 0.25,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6965",
+    "question": "what was the weighted value of the devon 2019s commercial paper borrowings as of december 31 , 2014 in millions",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6394",
+    "question": "for 2007 and 2006 in millions , what was average residential mortgage loan balance?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.0,
+        "completeness": 0.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.0,
+        "completeness": 0.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_test_353",
+    "question": "What is the component that has the highest obligation for the company in 1-5 years?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.25,
+        "utilization": 0.25,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.25,
+        "utilization": 0.25,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_test_1057",
+    "question": "Which years does the table provide information for Income before income taxes?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.75,
+        "utilization": 0.75,
+        "completeness": 1.0,
+        "adherence": false
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.75,
+        "utilization": 0.25,
+        "completeness": 0.3333333333333333,
+        "adherence": false
+      }
+    }
+  },
+  {
+    "id": "finqa_7333",
+    "question": "how much money did the company pay for the repurchase of shares on non-announced plans or programs?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 1.0,
+        "utilization": 0.3333333333333333,
+        "completeness": 0.3333333333333333,
+        "adherence": false
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.3333333333333333,
+        "utilization": 0.3333333333333333,
+        "completeness": 1.0,
+        "adherence": false
+      }
+    }
+  },
+  {
+    "id": "finqa_test_411",
+    "question": "How many years did depreciation expense exceed $2,000 thousand?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.125,
+        "utilization": 0.125,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.25,
+        "utilization": 0.25,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_test_1018",
+    "question": "What was the change in the Loss from discontinued operations from 2017 to 2018?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.8333333333333334,
+        "utilization": 0.8333333333333334,
+        "completeness": 1.0,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.16666666666666666,
+        "utilization": 0.16666666666666666,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_6998",
+    "question": "in 2018 what was the ratio of anticipated benefits payments from our unfunded postemployment benefit plans to the deferred compensation",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.3333333333333333,
+        "completeness": 0.5,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.6666666666666666,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  },
+  {
+    "id": "finqa_7303",
+    "question": "what is the percentage increase in base rent for danvers , massachusetts facility from the period 2008-2010 to 2010 - 2014?",
+    "scores": {
+      "llama-3.3-70b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.3333333333333333,
+        "completeness": 0.5,
+        "adherence": true
+      },
+      "gpt-oss-120b": {
+        "relevance": 0.6666666666666666,
+        "utilization": 0.6666666666666666,
+        "completeness": 1.0,
+        "adherence": true
+      }
+    }
+  }
+]

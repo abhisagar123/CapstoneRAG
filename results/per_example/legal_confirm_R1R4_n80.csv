@@ -1,0 +1,3 @@
+config_name,config_id,domain,chunker,embedder,index,retriever,reranker,repacker,summarizer,prompt,generator,n,n_scored,relevance,utilization,completeness,adherence,scoring
+legal_sac_dense.yaml,sac|gte_large|faiss|dense|none|forward|none|grounded_complete|groq,Legal,sac,gte_large,faiss,dense,none,forward,none,grounded_complete,groq,80,80,0.19491268811956358,0.10339304172468029,0.6763767935818052,0.8375,done
+legal_sac_rerank.yaml,sac|gte_large|faiss|dense|bge_large|reverse|none|grounded_complete|groq,Legal,sac,gte_large,faiss,dense,bge_large,reverse,none,grounded_complete,groq,80,80,0.2392795919661423,0.10644829923144832,0.5643965957877248,0.7375,done
