@@ -27,7 +27,7 @@ def test_registered():
     # edit here. Grew from the original 4 to 6 (coverage/few-shot), then 7 (numeric_cot).
     assert set(available("prompt")) == {
         "grounded", "minimal", "grounded_complete", "extractive",
-        "grounded_coverage", "grounded_fewshot", "numeric_cot",
+        "grounded_coverage", "grounded_fewshot", "numeric_cot", "minimal_grounded"
     }
 
 
