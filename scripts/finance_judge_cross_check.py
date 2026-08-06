@@ -11,8 +11,8 @@ generation pass), then judges every (Q, A, retrieved-context) tuple TWICE:
 Writes docs/finance/FINANCE_JUDGE_CROSS_CHECK.md with per-example deltas
 + aggregate means, and prints the headline delta table. Budget guarded.
 
-Run:
-    GROQ_API_KEY=$(cat /Users/suryateja.padala/Documents/RAG\\ iiith/project-paper/groq/apikey.secret) \\
+Run (export your Groq key first):
+    export GROQ_API_KEY=<your-key>
     .venv/bin/python scripts/finance_judge_cross_check.py
 """
 
@@ -22,7 +22,7 @@ import statistics as st
 import sys
 from pathlib import Path
 
-ROOT = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/CapstoneRAG")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 N = 15
@@ -45,11 +45,7 @@ def to_float(v):
 
 def main():
     if not os.getenv("GROQ_API_KEY"):
-        key_path = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/groq/apikey.secret")
-        if key_path.exists():
-            os.environ["GROQ_API_KEY"] = key_path.read_text().strip()
-        else:
-            raise SystemExit("Set GROQ_API_KEY (env or /groq/apikey.secret)")
+        raise SystemExit("Set GROQ_API_KEY in the environment (export GROQ_API_KEY=<your-key>)")
 
     # Lazy imports so registry side-effects happen with the key in env.
     import src  # noqa: F401

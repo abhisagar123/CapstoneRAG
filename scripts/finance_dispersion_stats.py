@@ -16,7 +16,7 @@ import statistics as st
 import sys
 from pathlib import Path
 
-ROOT = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/CapstoneRAG")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 # Same path quirk as legal: src/telemetry.py hard-codes results/telemetry/legal/.
@@ -32,8 +32,14 @@ METRICS = ("relevance", "utilization", "completeness", "adherence")
 
 
 def load_run(fname):
+    path = TELEMETRY / fname
+    if not path.exists():
+        raise SystemExit(
+            f"Telemetry not found: {path}\n"
+            f"Run Phase C to produce '{fname}' first, then re-run this script."
+        )
     by_id = {}
-    with open(TELEMETRY / fname) as f:
+    with open(path) as f:
         for line in f:
             d = json.loads(line)
             by_id[d["example_id"]] = d
@@ -95,6 +101,11 @@ def main():
         print(f"WARNING: {len(missing)} ids missing from RAGBench gold (will skip them).")
     ids = [i for i in common_ids if i in gold_by_id
            and all(runs[c][i].get("scores") is not None for c in CONFIGS)]
+    if not ids:
+        raise SystemExit(
+            "No joinable ids (present in all configs, matched to gold, non-null "
+            "scores) — cannot compute dispersion stats."
+        )
     print(f"Joined on {len(ids)} ids (dropped {len(common_ids) - len(ids)} with None scores).")
 
     rows = []
@@ -155,7 +166,7 @@ def main():
     lines.append("- **σ (standard deviation).** Spread of per-question scores within one config (0–1 scale).")
     lines.append("- **RMSE (Root Mean Squared Error).** Per-example pairing of our score vs RAGBench gold;")
     lines.append("  RMSE=0 → perfect agreement on every question. The single number reported per")
-    lines.append("  (config, metric) is the **aggregated RMSE across all N joined samples** — this")
+    lines.append("  (config, metric) is the RMSE pooled over that config's N joined samples — this")
     lines.append("  matches how RAGBench's reference benchmarks report judge-vs-gold alignment for")
     lines.append("  the continuous TRACe metrics (relevance, utilization, completeness). Adherence")
     lines.append("  is binary so RAGBench typically reports accuracy/φ there; we report RMSE too")
@@ -163,11 +174,13 @@ def main():
     lines.append("- **Spearman ρ.** Rank correlation between our judge and RAGBench's gold judge.")
     lines.append("  ρ > 0 means we order easy/hard questions the same way even when absolute values differ.\n")
 
-    lines.append("## Headline — aggregate RMSE per metric (N joined samples)\n")
-    lines.append("This is the RAGBench-style alignment number: one RMSE per metric, pooled across")
-    lines.append("every example. F-CB is our deployable Pareto winner; the mean-across-configs row")
-    lines.append("is the cross-config average for the whole 3-config Pareto front.\n")
-    lines.append("| Metric | F-CB RMSE (winner) | Mean RMSE across F-A1, F-A2, F-CB | N |")
+    lines.append("## Headline — RMSE per metric (N joined samples)\n")
+    lines.append("F-CB is our deployable Pareto winner; its RMSE column is pooled over all N")
+    lines.append("F-CB samples (the RAGBench-style alignment number). The second column is the")
+    lines.append("**mean of the three per-config RMSEs**, NOT an RMSE pooled over 3·N samples —")
+    lines.append("RMSE is nonlinear, so mean-of-RMSEs ≠ pooled RMSE. It is a rough cross-config")
+    lines.append("summary only; use the per-config table below for exact numbers.\n")
+    lines.append("| Metric | F-CB RMSE (winner) | Mean of per-config RMSE (F-A1, F-A2, F-CB) | N |")
     lines.append("|---|---:|---:|---:|")
     for m in METRICS:
         winner_rmse = next(r["rmse"] for r in rows if r["cfg"] == "FB"  and r["metric"] == m)
@@ -227,12 +240,26 @@ def main():
     lines.append("| Metric | Gold mean | F-CB mean | Δ (ours − gold) | Comparable? | Verdict |")
     lines.append("|---|---:|---:|---:|---|---|")
     winner = "FB"  # internal key for F-CB
-    notes = {
-        "relevance":    ("✗ different denominators", "not apples-to-apples (top_n=3 collapses the denominator)"),
-        "utilization":  ("✗ different denominators", "not apples-to-apples (same denominator effect)"),
-        "completeness": ("✓ same definition",        "underperformed — precision-first trade-off"),
-        "adherence":    ("✓ same definition (binary)", "matched / slight beat — anti-hallucination metric"),
+    # Only the "comparable?" flag is a fixed property of the metric definition
+    # (does our denominator match gold's?). The verdict itself is DERIVED from
+    # the live-computed Δ below, so the words can never contradict the numbers.
+    comparable = {
+        "relevance":    ("✗ different denominators", False),
+        "utilization":  ("✗ different denominators", False),
+        "completeness": ("✓ same definition",        True),
+        "adherence":    ("✓ same definition (binary)", True),
     }
+
+    def verdict_for(metric, delta, comparable_flag):
+        if not comparable_flag:
+            return "not apples-to-apples (denominator differs; use within-run ranking)"
+        # Comparable metric: derive from the sign/size of the measured Δ.
+        if abs(delta) < 0.01:
+            return "matched gold (within ±0.01)"
+        if delta > 0:
+            return f"beat gold by {delta:+.3f}"
+        return f"underperformed gold by {delta:+.3f} (precision-first trade-off)"
+
     for m in METRICS:
         ours = [to_float(runs[winner][i]["scores"], m) for i in ids]
         gold = [to_float({m: gold_by_id[i][f"{m}_score"]}, m) for i in ids]
@@ -240,11 +267,12 @@ def main():
         gold_mean = sum(gold) / len(gold)
         delta = our_mean - gold_mean
         pct = (delta / gold_mean * 100) if gold_mean else float("nan")
-        cmp_str, verdict = notes[m]
-        sign = "+" if delta >= 0 else ""
+        cmp_str, cmp_flag = comparable[m]
+        verdict = verdict_for(m, delta, cmp_flag)
+        # `:+` already prints the sign — no separate `sign` prefix (avoids "++").
         lines.append(
             f"| {m} | {gold_mean:.3f} | {our_mean:.3f} | "
-            f"**{sign}{delta:+.3f} ({sign}{pct:+.1f}%)** | {cmp_str} | {verdict} |"
+            f"**{delta:+.3f} ({pct:+.1f}%)** | {cmp_str} | {verdict} |"
         )
     lines.append("")
     lines.append("**One-line summary.** Of the two genuinely-comparable metrics, F-CB matches")

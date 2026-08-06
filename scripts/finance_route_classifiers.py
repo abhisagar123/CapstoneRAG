@@ -16,14 +16,13 @@ single Groq 70B call per question (~$0.001/question at the current rate).
 
 import argparse
 import json
-import os
 import re
 import statistics as st
 import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/CapstoneRAG")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 # Finance telemetry lives in results/telemetry/legal/<config>.yaml__Finance.jsonl
@@ -68,7 +67,7 @@ NUMERIC_PATTERNS = re.compile(
     r"net change|year[- ]over[- ]year|yoy|compound annual growth|cagr|"
     r"what (?:is|was) the .* (?:change|increase|decrease|growth|difference)|"
     r"how much (?:did|does|has) .* (?:increase|decrease|grow|change)|"
-    r"calculat[ed]?|comput[ed]?"
+    r"calculat\w*|comput\w*"  # calculate/calculated/calculation, compute/computed/computation
     r")\b",
     re.IGNORECASE,
 )
@@ -123,13 +122,25 @@ def llm_route(question: str, generator) -> tuple[str, str]:
 # Telemetry loaders + metric helpers
 # ---------------------------------------------------------------------------
 
-def load_run(fname: str) -> dict[int, dict]:
-    by_idx = {}
-    with open(TELEMETRY / fname) as f:
+def load_run(fname: str) -> dict[str, dict]:
+    """Key on the stable RAGBench ``example_id`` (not positional example_index),
+    so routers score each question against the SAME question's stored scores
+    even if two runs used a different n/seed. Rows with ``scores: null`` (judge
+    skipped/failed) are dropped."""
+    path = TELEMETRY / fname
+    if not path.exists():
+        raise SystemExit(
+            f"Telemetry not found: {path}\n"
+            f"Run Phase C to produce '{fname}' first, then re-run this script."
+        )
+    by_id = {}
+    with open(path) as f:
         for line in f:
             d = json.loads(line)
-            by_idx[d["example_index"]] = d
-    return by_idx
+            if d.get("scores") is None:
+                continue
+            by_id[d["example_id"]] = d
+    return by_id
 
 
 def score_vec(rec):
@@ -177,12 +188,18 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "docs" / "finance" / "FINANCE_ROUTER_ANALYSIS.md"))
     args = ap.parse_args()
 
-    key_path = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/groq/apikey.secret")
-    if key_path.exists() and not os.environ.get("GROQ_API_KEY"):
-        os.environ["GROQ_API_KEY"] = key_path.read_text().strip()
+    # GroqGenerator reads GROQ_API_KEY from the environment and raises a clear
+    # "export it" error if unset — so no key handling is needed here (and no
+    # personal secret path is committed to this public repo).
 
     runs = {k: load_run(v) for k, v in CONFIGS.items()}
     common = sorted(set.intersection(*[set(r.keys()) for r in runs.values()]))
+    if not common:
+        raise SystemExit(
+            "No common example_ids across the configs — nothing to route. "
+            "Check that all Phase C telemetry files cover the same examples "
+            "(same n/seed) and have non-null scores."
+        )
     print(f"Replaying on {len(common)} common Phase C examples.")
 
     oracle, margins = oracle_argmax(runs, common)

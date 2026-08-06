@@ -16,10 +16,11 @@ import json
 import math
 import statistics as st
 import sys
-from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path("/Users/suryateja.padala/Documents/RAG iiith/project-paper/CapstoneRAG")
+# Repo root = parent of scripts/. Portable across machines and CI — same idiom
+# as scripts/run_matrix.py and scripts/compare_reference.py.
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 TELEMETRY = ROOT / "results" / "telemetry" / "legal"
@@ -32,10 +33,23 @@ METRICS = ("relevance", "utilization", "completeness", "adherence")
 
 
 def load_run(fname):
+    """Load telemetry keyed on example_id. Rows with ``scores: null`` (judge
+    skipped/failed, see src/telemetry.py) are dropped so downstream indexing
+    into ``scores`` never hits a None."""
+    path = TELEMETRY / fname
+    if not path.exists():
+        raise SystemExit(
+            f"Telemetry not found: {path}\n"
+            f"Run the config that produces '{fname}' first "
+            f"(e.g. `python scripts/run_matrix.py` for the matching legal config), "
+            f"then re-run this script."
+        )
     by_id = {}
-    with open(TELEMETRY / fname) as f:
+    with open(path) as f:
         for line in f:
             d = json.loads(line)
+            if d.get("scores") is None:
+                continue
             by_id[d["example_id"]] = d
     return by_id
 
@@ -86,6 +100,12 @@ def main():
     # ----- load telemetry -----
     runs = {k: load_run(v) for k, v in CONFIGS.items()}
     common_ids = sorted(set.intersection(*[set(r.keys()) for r in runs.values()]))
+    if not common_ids:
+        raise SystemExit(
+            "No common example_ids across R1/B1/B2 — nothing to compare. "
+            "Check that all three telemetry files cover the same examples "
+            "(same n/seed) and have non-null scores."
+        )
     print(f"Common example_ids across R1/B1/B2: {len(common_ids)}")
 
     # ----- load RAGBench gold for the same 100 ids -----
@@ -97,6 +117,8 @@ def main():
     if missing:
         print(f"WARNING: {len(missing)} ids missing from RAGBench gold (will skip them).")
     ids = [i for i in common_ids if i in gold_by_id]
+    if not ids:
+        raise SystemExit("No common ids matched RAGBench gold — cannot compute RMSE/ρ.")
     print(f"Joined on {len(ids)} ids.")
 
     # ----- per (config, metric) descriptive stats + RMSE vs gold + Spearman -----
