@@ -22,7 +22,7 @@ Oracle margins: median=0.0667, signal queries (margin ≥ 0.05) = 53/100.
 
 ```python
 # Order: NUMERIC first, then LOOKUP, else BROAD.
-NUMERIC_PATTERNS = '\\b(percent(?:age)?\\s+(?:change|increase|decrease|growth|difference)|how (?:many|much) (?:more|less|years|quarters|periods)|ratio|growth rate|average|mean|median|sum|total of|difference between|net change|year[- ]over[- ]year|yoy|compound annual growth|cagr|what (?:is|was) the .* (?:change|increase|decrease|growth|difference)|how much (?:did|does|has) .* (?:increase|decrease|grow|change)|calculat[ed]?|comput[ed]?)\\b'
+NUMERIC_PATTERNS = '\\b(percent(?:age)?\\s+(?:change|increase|decrease|growth|difference)|how (?:many|much) (?:more|less|years|quarters|periods)|ratio|growth rate|average|mean|median|sum|total of|difference between|net change|year[- ]over[- ]year|yoy|compound annual growth|cagr|what (?:is|was) the .* (?:change|increase|decrease|growth|difference)|how much (?:did|does|has) .* (?:increase|decrease|grow|change)|calculat\\w*|comput\\w*)\\b'
 LOOKUP_PATTERNS  = '\\b(what (?:is|was|were) the [\\w \\-]{0,40}\\s+(?:in|for|during|of|as of)\\s+\\d{4}|what (?:is|was) the (?:carrying value|book value|fair value|face value|net amount|gross amount|total|balance|cost|expense|revenue|income)\\s+of|as of (?:december|march|june|september|january|\\d{1,2}/\\d{1,2}/)|on (?:december|march|june|september|january|\\d{1,2}/\\d{1,2}/)\\s+\\d{1,2}|what (?:is|was) the (?:effective|expir|signing|renewal) date)\\b'
 else: BROAD
 ```
