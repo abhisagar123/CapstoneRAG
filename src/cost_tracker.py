@@ -49,12 +49,14 @@ PRICES = {
     "llama-3.1-70b-versatile":  {"in": 0.59, "out": 0.79},
     # llama-3.1-8b-instant     (cheaper option; included for completeness)
     "llama-3.1-8b-instant":     {"in": 0.05, "out": 0.08},
+    # openai/gpt-oss-120b      (cross-family judge, 120B open-weights)
+    "openai/gpt-oss-120b":      {"in": 0.59, "out": 0.79},
 }
 
 # Hard ceiling — RAISES BudgetExceeded once cumulative cost crosses this number.
-# Set well below the user-stated $5 cap so the worst-case overshoot (one extra
-# call after the threshold) cannot bust the contract.
-HARD_CAP_USD = 4.50
+# Budget reset: user declared fresh $4 cap for cross-family judge (gpt-oss-120b)
+# re-run of Finance Phase C. Trip-wire ~5% below.
+HARD_CAP_USD = 3.80
 
 # Default state-file location. Override with CAPSTONERAG_COST_FILE env var.
 DEFAULT_STATE_FILE = "results/telemetry/legal/_cost_running.json"
